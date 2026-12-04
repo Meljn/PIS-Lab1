@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-public class ClientFileRepository {
+public class ClientFileRepository implements ClientRepository {
     private final Path file;
     private final ClientFileSerializer serializer;
     private List<Client> clients;
@@ -51,11 +51,13 @@ public class ClientFileRepository {
         }
     }
 
+    @Override
     public Client getById(long id) {
         int index = findIndexById(id);
         return index < 0 ? null : clients.get(index).copy();
     }
 
+    @Override
     public List<ClientShort> getKNShortList(int pageNumber, int pageSize) {
         if (pageNumber < 1 || pageSize < 1) {
             throw new IllegalArgumentException("Номер и размер страницы должны быть положительными.");
@@ -75,6 +77,7 @@ public class ClientFileRepository {
         clients.sort(Comparator.comparing(Client::getLastName, Comparator.nullsLast(russianOrder)));
     }
 
+    @Override
     public long add(Client client) {
         long maxId = clients.stream().mapToLong(Client::getClientId).max().orElse(0);
         long newId = Math.incrementExact(maxId);
@@ -82,6 +85,7 @@ public class ClientFileRepository {
         return newId;
     }
 
+    @Override
     public boolean replaceById(long id, Client replacement) {
         int index = findIndexById(id);
         if (index < 0) {
@@ -92,6 +96,7 @@ public class ClientFileRepository {
         return true;
     }
 
+    @Override
     public boolean deleteById(long id) {
         int index = findIndexById(id);
         if (index < 0) {
@@ -102,6 +107,7 @@ public class ClientFileRepository {
         return true;
     }
 
+    @Override
     public int getCount() {
         return clients.size();
     }

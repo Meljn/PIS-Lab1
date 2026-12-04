@@ -2,11 +2,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.sql.SQLException;
 import java.util.Locale;
 
 public class Main {
-    public static void main(String[] args) throws IOException, SQLException {
+    public static void main(String[] args) throws IOException {
         if (args.length == 0) {
             demonstrate(Path.of("data", "clients.json"), new ClientJsonSerializer());
             demonstrate(Path.of("data", "clients.yaml"), new ClientYamlSerializer());
@@ -24,7 +23,7 @@ public class Main {
         demonstrate(source, serializer);
     }
 
-    private static void demonstrateDatabase() throws SQLException {
+    private static void demonstrateDatabase() {
         String url = System.getenv("LAB2_DB_URL");
         String user = System.getenv("LAB2_DB_USER");
         String password = System.getenv("LAB2_DB_PASSWORD");
@@ -33,10 +32,10 @@ public class Main {
         }
 
         DatabaseConnectionManager.INSTANCE.initialize(url, user, password);
-        ClientDbRepository repository = new ClientDbRepository();
+        ClientRepository repository = new ClientDbRepositoryAdapter(new ClientDbRepository());
         System.out.println("Клиентов в PostgreSQL: " + repository.getCount());
         System.out.println("Первая страница:");
-        repository.getKNShortList(1, 5).forEach(System.out::println);
+        printShortPage(repository, 1, 5);
     }
 
     private static void demonstrate(Path source, ClientFileSerializer serializer) throws IOException {
@@ -52,7 +51,7 @@ public class Main {
 
             repository.sortByLastName();
             System.out.println("\nВторая страница по два клиента:");
-            repository.getKNShortList(2, 2).forEach(System.out::println);
+            printShortPage(repository, 2, 2);
 
             Client newClient = Client.fromImportedData(null, "Орлова", "Елена", null,
                     "+79995555555", "Россия", "Москва", null);
@@ -70,5 +69,9 @@ public class Main {
         } finally {
             Files.deleteIfExists(workingFile);
         }
+    }
+
+    private static void printShortPage(ClientRepository repository, int pageNumber, int pageSize) {
+        repository.getKNShortList(pageNumber, pageSize).forEach(System.out::println);
     }
 }
