@@ -2,13 +2,18 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.sql.SQLException;
 import java.util.Locale;
 
 public class Main {
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws IOException, SQLException {
         if (args.length == 0) {
             demonstrate(Path.of("data", "clients.json"), new ClientJsonSerializer());
             demonstrate(Path.of("data", "clients.yaml"), new ClientYamlSerializer());
+            return;
+        }
+        if (args[0].equals("db")) {
+            demonstrateDatabase();
             return;
         }
 
@@ -17,6 +22,20 @@ public class Main {
         ClientFileSerializer serializer = fileName.endsWith(".json")
                 ? new ClientJsonSerializer() : new ClientYamlSerializer();
         demonstrate(source, serializer);
+    }
+
+    private static void demonstrateDatabase() throws SQLException {
+        String url = System.getenv("LAB2_DB_URL");
+        String user = System.getenv("LAB2_DB_USER");
+        String password = System.getenv("LAB2_DB_PASSWORD");
+        if (url == null || url.isBlank() || user == null || user.isBlank()) {
+            throw new IllegalArgumentException("Для запуска Main db укажите LAB2_DB_URL и LAB2_DB_USER.");
+        }
+
+        ClientDbRepository repository = new ClientDbRepository(url, user, password);
+        System.out.println("Клиентов в PostgreSQL: " + repository.getCount());
+        System.out.println("Первая страница:");
+        repository.getKNShortList(1, 5).forEach(System.out::println);
     }
 
     private static void demonstrate(Path source, ClientFileSerializer serializer) throws IOException {
