@@ -5,6 +5,8 @@ import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 
 public class Main {
+    private static final String DEMO_LAST_NAME_PREFIX = "С";
+
     public static void main(String[] args) throws IOException {
         if (args.length == 0) {
             demonstrate(Path.of("data", "clients.json"), new ClientJsonSerializer());
@@ -37,10 +39,9 @@ public class Main {
         System.out.println("Первая страница:");
         printShortPage(repository, 1, 5);
 
-        ClientRepository filtered = new ClientDbRepositoryDecorator(repository, "С", ClientSort.LAST_NAME_DESC);
-        System.out.println("\nКлиентов с фамилией на «С»: " + filtered.getCount());
-        System.out.println("Первая страница по убыванию фамилии:");
-        printShortPage(filtered, 1, 5);
+        ClientRepository filtered = new ClientDbRepositoryDecorator(
+                repository, DEMO_LAST_NAME_PREFIX, ClientSort.LAST_NAME_DESC);
+        demonstrateFilteredPage(filtered);
     }
 
     private static void demonstrate(Path source, ClientFileSerializer serializer) throws IOException {
@@ -58,6 +59,10 @@ public class Main {
             System.out.println("\nВторая страница по два клиента:");
             printShortPage(repository, 2, 2);
 
+            ClientRepository filtered = new ClientFileRepositoryDecorator(
+                    repository, DEMO_LAST_NAME_PREFIX, ClientSort.LAST_NAME_DESC);
+            demonstrateFilteredPage(filtered);
+
             Client newClient = Client.fromImportedData(null, "Орлова", "Елена", null,
                     "+79995555555", "Россия", "Москва", null);
             long newId = repository.add(newClient);
@@ -74,6 +79,12 @@ public class Main {
         } finally {
             Files.deleteIfExists(workingFile);
         }
+    }
+
+    private static void demonstrateFilteredPage(ClientRepository filtered) {
+        System.out.println("\nКлиентов с фамилией на «" + DEMO_LAST_NAME_PREFIX + "»: " + filtered.getCount());
+        System.out.println("Первая страница по убыванию фамилии:");
+        printShortPage(filtered, 1, 5);
     }
 
     private static void printShortPage(ClientRepository repository, int pageNumber, int pageSize) {

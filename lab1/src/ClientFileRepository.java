@@ -30,6 +30,10 @@ public class ClientFileRepository implements ClientRepository {
     // Перечитывает файл. Если чтение завершилось ошибкой, список в памяти сохраняется.
     public List<Client> readAll() throws IOException {
         clients = loadClients();
+        return snapshot();
+    }
+
+    List<Client> snapshot() {
         return clients.stream().map(Client::copy).toList();
     }
 
@@ -59,11 +63,7 @@ public class ClientFileRepository implements ClientRepository {
 
     @Override
     public List<ClientShort> getKNShortList(int pageNumber, int pageSize) {
-        if (pageNumber < 1 || pageSize < 1) {
-            throw new IllegalArgumentException("Номер и размер страницы должны быть положительными.");
-        }
-
-        long start = (long) (pageNumber - 1) * pageSize;
+        long start = pageOffset(pageNumber, pageSize);
         if (start >= clients.size()) {
             return List.of();
         }
@@ -72,9 +72,24 @@ public class ClientFileRepository implements ClientRepository {
         return clients.subList((int) start, end).stream().map(ClientMapper::toShort).toList();
     }
 
+    static long pageOffset(int pageNumber, int pageSize) {
+        if (pageNumber < 1 || pageSize < 1) {
+            throw new IllegalArgumentException("Номер и размер страницы должны быть положительными.");
+        }
+        return (long) (pageNumber - 1) * pageSize;
+    }
+
     public void sortByLastName() {
+        clients.sort(lastNameOrder(false));
+    }
+
+    static Comparator<Client> lastNameOrder(boolean descending) {
         Collator russianOrder = Collator.getInstance(Locale.forLanguageTag("ru-RU"));
-        clients.sort(Comparator.comparing(Client::getLastName, Comparator.nullsLast(russianOrder)));
+        Comparator<String> byName = russianOrder::compare;
+        if (descending) {
+            byName = byName.reversed();
+        }
+        return Comparator.comparing(Client::getLastName, Comparator.nullsLast(byName));
     }
 
     @Override
