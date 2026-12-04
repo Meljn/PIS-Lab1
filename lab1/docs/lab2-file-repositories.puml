@@ -1,0 +1,94 @@
+@startuml
+!pragma layout smetana
+title ЛР2 · Пункт 3 · Делегация при работе с файлами
+
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #334155
+skinparam classFontColor #0F172A
+skinparam ArrowColor #475569
+skinparam nodesep 42
+skinparam ranksep 48
+hide circle
+
+class Main {
+    {static} + main(args : String[]) : void
+    {static} - demonstrate(source : Path, serializer : ClientFileSerializer) : void
+}
+
+class ClientFileRepository #F0F6FF {
+    - file : Path {readOnly}
+    - serializer : ClientFileSerializer {readOnly}
+    - clients : List<Client>
+    + ClientFileRepository(file : Path, serializer : ClientFileSerializer)
+    + readAll() : List<Client>
+    + writeAll() : void
+    + getById(id : long) : Client
+    + getKNShortList(pageNumber : int, pageSize : int) : List<ClientShort>
+    + sortByLastName() : void
+    + add(client : Client) : long
+    + replaceById(id : long, replacement : Client) : boolean
+    + deleteById(id : long) : boolean
+    + getCount() : int
+}
+
+interface ClientFileSerializer #FFF7E8 {
+    + readRows(reader : Reader) : List<Map<?, ?>>
+    + writeRows(rows : List<Map<String, Object>>) : String
+}
+
+class ClientJsonSerializer {
+    {static} - JSON : Gson {readOnly}
+    + readRows(reader : Reader) : List<Map<?, ?>>
+    + writeRows(rows : List<Map<String, Object>>) : String
+}
+
+class ClientYamlSerializer {
+    {static} - LOAD_SETTINGS : LoadSettings {readOnly}
+    {static} - DUMP_SETTINGS : DumpSettings {readOnly}
+    + readRows(reader : Reader) : List<Map<?, ?>>
+    + writeRows(rows : List<Map<String, Object>>) : String
+}
+
+class Client {
+    - clientId : long
+    - lastName : String
+    - firstName : String
+    - middleName : String
+    - phone : String
+    - country : String
+    - city : String
+    - address : String
+    {static} + fromImportedData(clientId : String, lastName : String,\nfirstName : String, middleName : String, phone : String,\ncountry : String, city : String, address : String) : Client
+    ~ copy() : Client
+}
+
+class ClientMapper {
+    {static} + toShort(client : Client) : ClientShort
+}
+
+class ClientShort {
+    - lastName : String {readOnly}
+    - initials : String {readOnly}
+    - phone : String {readOnly}
+    + ClientShort(lastName : String, initials : String, phone : String)
+    + getLastName() : String
+    + getInitials() : String
+    + getPhone() : String
+    + toString() : String
+}
+
+Main ..> ClientFileRepository : создаёт
+Main ..> ClientFileSerializer : выбирает реализацию
+ClientFileRepository --> "1" ClientFileSerializer : делегирует чтение и запись
+ClientJsonSerializer ..|> ClientFileSerializer
+ClientYamlSerializer ..|> ClientFileSerializer
+ClientFileRepository o-- "0..*" Client : хранит
+ClientFileRepository ..> ClientMapper : формирует страницы
+ClientMapper ..> Client : читает поля
+ClientMapper ..> ClientShort : создаёт
+
+@enduml

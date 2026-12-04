@@ -1,10 +1,3 @@
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.Strictness;
-
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -16,23 +9,21 @@ import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-public class ClientJsonRepository {
-    private static final Gson JSON = new GsonBuilder()
-            .setStrictness(Strictness.STRICT)
-            .setPrettyPrinting()
-            .serializeNulls()
-            .create();
-
+public class ClientFileRepository {
     private final Path file;
+    private final ClientFileSerializer serializer;
     private List<Client> clients;
 
-    public ClientJsonRepository(Path file) throws IOException {
+    public ClientFileRepository(Path file, ClientFileSerializer serializer) throws IOException {
         this.file = file.toAbsolutePath().normalize();
+        this.serializer = Objects.requireNonNull(serializer, "Сериализатор должен быть указан.");
         clients = loadClients();
     }
 
@@ -44,10 +35,11 @@ public class ClientJsonRepository {
 
     // Сначала записываем весь список во временный файл, затем заменяем исходный.
     public void writeAll() throws IOException {
+        List<Map<String, Object>> rows = clients.stream().map(ClientFileRepository::writeClient).toList();
         Path directory = Files.createDirectories(file.getParent());
-        Path temporaryFile = Files.createTempFile(directory, "clients-", ".json.tmp");
+        Path temporaryFile = Files.createTempFile(directory, "clients-", ".tmp");
         try {
-            Files.writeString(temporaryFile, JSON.toJson(clients));
+            Files.writeString(temporaryFile, serializer.writeRows(rows));
             try {
                 Files.move(temporaryFile, file, StandardCopyOption.ATOMIC_MOVE,
                         StandardCopyOption.REPLACE_EXISTING);
@@ -135,29 +127,19 @@ public class ClientJsonRepository {
     private List<Client> loadClients() throws IOException {
         List<Client> loaded = new ArrayList<>();
         try (Reader reader = Files.newBufferedReader(file)) {
-            JsonElement root = JSON.fromJson(reader, JsonElement.class);
-            if (root == null) {
-                return loaded;
-            }
-            if (!root.isJsonArray()) {
-                throw new IOException("В файле должен быть JSON-массив клиентов: " + file);
-            }
-
             Set<Long> usedIds = new HashSet<>();
-            for (JsonElement element : root.getAsJsonArray()) {
-                if (element.isJsonObject()) {
-                    loaded.add(readClient(element.getAsJsonObject(), usedIds));
-                }
+            for (Map<?, ?> row : serializer.readRows(reader)) {
+                loaded.add(readClient(row, usedIds));
             }
         } catch (NoSuchFileException e) {
             // С новым файлом начинаем с пустого списка. Файл появится при сохранении.
-        } catch (JsonParseException e) {
-            throw new IOException("Не удалось прочитать JSON-файл: " + file, e);
+        } catch (IOException e) {
+            throw new IOException("Не удалось прочитать файл клиентов " + file + ". " + e.getMessage(), e);
         }
         return loaded;
     }
 
-    private static Client readClient(JsonObject row, Set<Long> usedIds) {
+    private static Client readClient(Map<?, ?> row, Set<Long> usedIds) {
         return Client.fromImportedData(
                 readId(row.get("clientId"), usedIds),
                 readText(row, "lastName"),
@@ -170,25 +152,34 @@ public class ClientJsonRepository {
         );
     }
 
-    private static String readText(JsonObject row, String name) {
-        JsonElement value = row.get(name);
-        if (value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()) {
-            return value.getAsString();
-        }
-        return null;
+    private static String readText(Map<?, ?> row, String name) {
+        return row.get(name) instanceof String value ? value : null;
     }
 
-    private static String readId(JsonElement value, Set<Long> usedIds) {
-        if (value == null || !value.isJsonPrimitive()) {
+    private static String readId(Object value, Set<Long> usedIds) {
+        if (!(value instanceof String || value instanceof Number)) {
             return null;
         }
 
         try {
-            long id = Long.parseLong(value.getAsString());
+            long id = Long.parseLong(value.toString());
             // У повторной записи сохраняем поля клиента, освобождая её ID.
             return id > 0 && usedIds.add(id) ? Long.toString(id) : null;
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    private static Map<String, Object> writeClient(Client client) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("clientId", client.getClientId());
+        row.put("lastName", client.getLastName());
+        row.put("firstName", client.getFirstName());
+        row.put("middleName", client.getMiddleName());
+        row.put("phone", client.getPhone());
+        row.put("country", client.getCountry());
+        row.put("city", client.getCity());
+        row.put("address", client.getAddress());
+        return row;
     }
 }

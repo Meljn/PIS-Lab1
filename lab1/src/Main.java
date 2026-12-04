@@ -2,16 +2,31 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Locale;
 
 public class Main {
     public static void main(String[] args) throws IOException {
-        Path source = args.length == 0 ? Path.of("data", "clients.yaml") : Path.of(args[0]);
-        Path workingFile = Files.createTempFile("lab2-clients-", ".yaml");
+        if (args.length == 0) {
+            demonstrate(Path.of("data", "clients.json"), new ClientJsonSerializer());
+            demonstrate(Path.of("data", "clients.yaml"), new ClientYamlSerializer());
+            return;
+        }
+
+        Path source = Path.of(args[0]);
+        String fileName = source.getFileName().toString().toLowerCase(Locale.ROOT);
+        ClientFileSerializer serializer = fileName.endsWith(".json")
+                ? new ClientJsonSerializer() : new ClientYamlSerializer();
+        demonstrate(source, serializer);
+    }
+
+    private static void demonstrate(Path source, ClientFileSerializer serializer) throws IOException {
+        System.out.println("\nФайл: " + source.getFileName());
+        Path workingFile = Files.createTempFile("lab2-clients-", ".tmp");
         try {
             Files.copy(source, workingFile, StandardCopyOption.REPLACE_EXISTING);
-            ClientYamlRepository repository = new ClientYamlRepository(workingFile);
+            ClientFileRepository repository = new ClientFileRepository(workingFile, serializer);
 
-            System.out.println("Загружено клиентов из YAML: " + repository.readAll().size());
+            System.out.println("Загружено клиентов: " + repository.getCount());
             System.out.println("\nКлиент с ID 2:");
             System.out.println(repository.getById(2));
 
@@ -29,7 +44,7 @@ public class Main {
             System.out.println("Клиент с ID 1 удалён: " + repository.deleteById(1));
             repository.writeAll();
 
-            ClientYamlRepository reloaded = new ClientYamlRepository(workingFile);
+            ClientFileRepository reloaded = new ClientFileRepository(workingFile, serializer);
             System.out.println("Город после замены и повторного чтения: " + reloaded.getById(newId).getCity());
             System.out.println("Клиентов после сохранения: " + reloaded.getCount());
         } finally {

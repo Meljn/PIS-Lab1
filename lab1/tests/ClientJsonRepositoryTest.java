@@ -7,7 +7,8 @@ public class ClientJsonRepositoryTest {
     public static void main(String[] args) throws IOException {
         Path file = Files.createTempFile("client-json-test-", ".json");
         try {
-            check(new ClientJsonRepository(file).getCount() == 0, "Пустой файл даёт пустой список.");
+            ClientFileSerializer serializer = new ClientJsonSerializer();
+            check(new ClientFileRepository(file, serializer).getCount() == 0, "Пустой файл даёт пустой список.");
             String originalJson = """
                     [
                       {"clientId":7,"lastName":"Сидоров","firstName":"Сергей","phone":"8 (999) 123-45-67"},
@@ -21,7 +22,7 @@ public class ClientJsonRepositoryTest {
                     """;
             Files.writeString(file, originalJson);
 
-            ClientJsonRepository repository = new ClientJsonRepository(file);
+            ClientFileRepository repository = new ClientFileRepository(file, serializer);
             List<Client> loaded = repository.readAll();
             check(loaded.size() == 6, "Все JSON-объекты должны загрузиться, включая пустой.");
             check(loaded.get(3).getClientId() == 0 && loaded.get(4).getClientId() == 0
@@ -62,7 +63,7 @@ public class ClientJsonRepositoryTest {
             check(Files.readString(file).equals(originalJson), "Файл меняется при явном сохранении.");
 
             repository.writeAll();
-            ClientJsonRepository reopened = new ClientJsonRepository(file);
+            ClientFileRepository reopened = new ClientFileRepository(file, serializer);
             check(reopened.getCount() == 6 && reopened.getById(3) == null
                             && "Казань".equals(reopened.getById(12).getCity())
                             && reopened.getById(13) != null,
@@ -77,6 +78,13 @@ public class ClientJsonRepositoryTest {
             } catch (IOException expected) {
                 check(reopened.getCount() == 6, "Ошибка чтения не должна затирать список в памяти.");
             }
+
+            long largeId = 9_007_199_254_740_993L;
+            Files.writeString(file, "[{\"clientId\":" + largeId + "}]");
+            reopened.readAll();
+            reopened.writeAll();
+            check(reopened.readAll().get(0).getClientId() == largeId,
+                    "При чтении и записи JSON большой целый ID должен сохраняться точно.");
         } finally {
             Files.deleteIfExists(file);
         }

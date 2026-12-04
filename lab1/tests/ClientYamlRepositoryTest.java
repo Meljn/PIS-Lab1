@@ -7,7 +7,8 @@ public class ClientYamlRepositoryTest {
     public static void main(String[] args) throws IOException {
         Path file = Files.createTempFile("client-yaml-test-", ".yaml");
         try {
-            check(new ClientYamlRepository(file).getCount() == 0, "Пустой файл даёт пустой список.");
+            ClientFileSerializer serializer = new ClientYamlSerializer();
+            check(new ClientFileRepository(file, serializer).getCount() == 0, "Пустой файл даёт пустой список.");
             String originalYaml = """
                     - clientId: 7
                       lastName: Сидоров
@@ -29,7 +30,7 @@ public class ClientYamlRepositoryTest {
                     """;
             Files.writeString(file, originalYaml);
 
-            ClientYamlRepository repository = new ClientYamlRepository(file);
+            ClientFileRepository repository = new ClientFileRepository(file, serializer);
             List<Client> loaded = repository.readAll();
             check(loaded.size() == 5 && loaded.get(3).getClientId() == 0,
                     "Объекты с пустыми полями и повторным ID должны загрузиться.");
@@ -55,7 +56,7 @@ public class ClientYamlRepositoryTest {
             check(Files.readString(file).equals(originalYaml), "Файл меняется при явном сохранении.");
             repository.writeAll();
 
-            ClientYamlRepository reloaded = new ClientYamlRepository(file);
+            ClientFileRepository reloaded = new ClientFileRepository(file, serializer);
             check(reloaded.getCount() == 5 && reloaded.getById(3) == null
                             && "Казань".equals(reloaded.getById(12).getCity())
                             && "+79991234567".equals(reloaded.getById(newId).getPhone()),
