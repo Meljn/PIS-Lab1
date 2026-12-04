@@ -14,11 +14,12 @@ import java.util.List;
 import java.util.Map;
 
 public class ClientJsonSerializer implements ClientFileSerializer {
-    private static final Gson JSON = new GsonBuilder()
-            .setStrictness(Strictness.STRICT)
-            .setPrettyPrinting()
-            .serializeNulls()
-            .create();
+    private static final Gson JSON =
+            new GsonBuilder()
+                    .setStrictness(Strictness.STRICT)
+                    .setPrettyPrinting()
+                    .serializeNulls()
+                    .create();
 
     @Override
     public List<Map<?, ?>> readRows(Reader reader) throws IOException {

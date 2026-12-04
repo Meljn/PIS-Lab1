@@ -5,8 +5,9 @@ public class ClientMapper {
             throw new IllegalArgumentException("Клиент не должен быть null.");
         }
 
-        String initials = (getInitial(client.getFirstName()) + " "
-                + getInitial(client.getMiddleName())).trim();
+        String initials =
+                (getInitial(client.getFirstName()) + " " + getInitial(client.getMiddleName()))
+                        .trim();
 
         return new ClientShort(client.getLastName(), initials, client.getPhone());
     }

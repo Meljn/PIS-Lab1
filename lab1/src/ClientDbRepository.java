@@ -21,7 +21,7 @@ public class ClientDbRepository {
 
         String sql = "SELECT " + CLIENT_COLUMNS + " FROM clients WHERE client_id = ?";
         try (Connection connection = connectionManager.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, id);
             try (ResultSet rows = statement.executeQuery()) {
                 return rows.next() ? readClient(rows) : null;
@@ -33,23 +33,32 @@ public class ClientDbRepository {
         return getKNShortList(pageNumber, pageSize, null, ClientSort.BY_ID);
     }
 
-    List<ClientShort> getKNShortList(int pageNumber, int pageSize, String lastNamePrefix, ClientSort sort)
+    List<ClientShort> getKNShortList(
+            int pageNumber, int pageSize, String lastNamePrefix, ClientSort sort)
             throws SQLException {
         if (pageNumber < 1 || pageSize < 1) {
-            throw new IllegalArgumentException("Номер и размер страницы должны быть положительными.");
+            throw new IllegalArgumentException(
+                    "Номер и размер страницы должны быть положительными.");
         }
 
         long offset = (long) (pageNumber - 1) * pageSize;
-        String orderBy = switch (sort) {
-            case BY_ID -> "client_id";
-            case LAST_NAME_ASC -> "last_name ASC NULLS LAST, client_id";
-            case LAST_NAME_DESC -> "last_name DESC NULLS LAST, client_id";
-        };
-        String sql = "SELECT " + CLIENT_COLUMNS + " FROM clients" + LAST_NAME_FILTER
-                + " ORDER BY " + orderBy + " LIMIT ? OFFSET ?";
+        String orderBy =
+                switch (sort) {
+                    case BY_ID -> "client_id";
+                    case LAST_NAME_ASC -> "last_name ASC NULLS LAST, client_id";
+                    case LAST_NAME_DESC -> "last_name DESC NULLS LAST, client_id";
+                };
+        String sql =
+                "SELECT "
+                        + CLIENT_COLUMNS
+                        + " FROM clients"
+                        + LAST_NAME_FILTER
+                        + " ORDER BY "
+                        + orderBy
+                        + " LIMIT ? OFFSET ?";
         List<ClientShort> page = new ArrayList<>();
         try (Connection connection = connectionManager.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             setLastNamePrefix(statement, lastNamePrefix);
             statement.setInt(3, pageSize);
             statement.setLong(4, offset);
@@ -64,13 +73,14 @@ public class ClientDbRepository {
 
     public long add(Client client) throws SQLException {
         Objects.requireNonNull(client, "Клиент должен быть указан.");
-        String sql = """
+        String sql =
+                """
                 INSERT INTO clients (last_name, first_name, middle_name, phone, country, city, address_line)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 RETURNING client_id
                 """;
         try (Connection connection = connectionManager.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             setClientFields(statement, client);
             try (ResultSet rows = statement.executeQuery()) {
                 if (!rows.next()) {
@@ -86,13 +96,14 @@ public class ClientDbRepository {
             return false;
         }
         Objects.requireNonNull(replacement, "Клиент должен быть указан.");
-        String sql = """
+        String sql =
+                """
                 UPDATE clients
                 SET last_name = ?, first_name = ?, middle_name = ?, phone = ?, country = ?, city = ?, address_line = ?
                 WHERE client_id = ?
                 """;
         try (Connection connection = connectionManager.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             setClientFields(statement, replacement);
             statement.setLong(8, id);
             return statement.executeUpdate() == 1;
@@ -106,7 +117,7 @@ public class ClientDbRepository {
 
         String sql = "DELETE FROM clients WHERE client_id = ?";
         try (Connection connection = connectionManager.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, id);
             return statement.executeUpdate() == 1;
         }
@@ -119,7 +130,7 @@ public class ClientDbRepository {
     int getCount(String lastNamePrefix) throws SQLException {
         String sql = "SELECT COUNT(*) FROM clients" + LAST_NAME_FILTER;
         try (Connection connection = connectionManager.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             setLastNamePrefix(statement, lastNamePrefix);
             try (ResultSet rows = statement.executeQuery()) {
                 rows.next();
@@ -128,8 +139,10 @@ public class ClientDbRepository {
         }
     }
 
-    private static void setLastNamePrefix(PreparedStatement statement, String lastNamePrefix) throws SQLException {
-        String prefix = lastNamePrefix == null || lastNamePrefix.isBlank() ? null : lastNamePrefix.strip();
+    private static void setLastNamePrefix(PreparedStatement statement, String lastNamePrefix)
+            throws SQLException {
+        String prefix =
+                lastNamePrefix == null || lastNamePrefix.isBlank() ? null : lastNamePrefix.strip();
         statement.setString(1, prefix);
         statement.setString(2, prefix);
     }
@@ -143,11 +156,11 @@ public class ClientDbRepository {
                 row.getString("phone"),
                 row.getString("country"),
                 row.getString("city"),
-                row.getString("address_line")
-        );
+                row.getString("address_line"));
     }
 
-    private static void setClientFields(PreparedStatement statement, Client client) throws SQLException {
+    private static void setClientFields(PreparedStatement statement, Client client)
+            throws SQLException {
         statement.setString(1, client.getLastName());
         statement.setString(2, client.getFirstName());
         statement.setString(3, client.getMiddleName());

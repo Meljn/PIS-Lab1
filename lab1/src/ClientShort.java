@@ -23,9 +23,11 @@ public class ClientShort {
 
     @Override
     public String toString() {
-        String name = ((lastName == null ? "" : lastName) + " "
-                + (initials == null ? "" : initials)).trim();
+        String name =
+                ((lastName == null ? "" : lastName) + " " + (initials == null ? "" : initials))
+                        .trim();
         return (name.isEmpty() ? "имя не указано" : name)
-                + ", " + (phone == null ? "телефон не указан" : phone);
+                + ", "
+                + (phone == null ? "телефон не указан" : phone);
     }
 }

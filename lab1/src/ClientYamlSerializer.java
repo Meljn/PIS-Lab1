@@ -13,9 +13,8 @@ import java.util.Map;
 
 public class ClientYamlSerializer implements ClientFileSerializer {
     private static final LoadSettings LOAD_SETTINGS = LoadSettings.builder().build();
-    private static final DumpSettings DUMP_SETTINGS = DumpSettings.builder()
-            .setDefaultFlowStyle(FlowStyle.BLOCK)
-            .build();
+    private static final DumpSettings DUMP_SETTINGS =
+            DumpSettings.builder().setDefaultFlowStyle(FlowStyle.BLOCK).build();
 
     @Override
     public List<Map<?, ?>> readRows(Reader reader) throws IOException {

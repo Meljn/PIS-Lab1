@@ -4,16 +4,18 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 public class ClientFileRepositoryDecorator implements ClientRepository {
-    private static final Comparator<Client> BY_ID = Comparator
-            .comparing((Client client) -> client.getClientId() == 0)
-            .thenComparingLong(Client::getClientId);
+    private static final Comparator<Client> BY_ID =
+            Comparator.comparing((Client client) -> client.getClientId() == 0)
+                    .thenComparingLong(Client::getClientId);
 
     private final ClientFileRepository repository;
     private final String lastNamePrefix;
     private final ClientSort sort;
 
-    public ClientFileRepositoryDecorator(ClientFileRepository repository, String lastNamePrefix, ClientSort sort) {
-        this.repository = Objects.requireNonNull(repository, "Файловый репозиторий должен быть указан.");
+    public ClientFileRepositoryDecorator(
+            ClientFileRepository repository, String lastNamePrefix, ClientSort sort) {
+        this.repository =
+                Objects.requireNonNull(repository, "Файловый репозиторий должен быть указан.");
         this.lastNamePrefix = lastNamePrefix;
         this.sort = Objects.requireNonNull(sort, "Порядок сортировки должен быть указан.");
     }
@@ -28,13 +30,17 @@ public class ClientFileRepositoryDecorator implements ClientRepository {
         return getKNShortList(pageNumber, pageSize, lastNamePrefix, sort);
     }
 
-    public List<ClientShort> getKNShortList(int pageNumber, int pageSize, String prefix, ClientSort order) {
+    public List<ClientShort> getKNShortList(
+            int pageNumber, int pageSize, String prefix, ClientSort order) {
         long offset = ClientFileRepository.pageOffset(pageNumber, pageSize);
-        Comparator<Client> comparator = switch (order) {
-            case BY_ID -> BY_ID;
-            case LAST_NAME_ASC -> ClientFileRepository.lastNameOrder(false).thenComparing(BY_ID);
-            case LAST_NAME_DESC -> ClientFileRepository.lastNameOrder(true).thenComparing(BY_ID);
-        };
+        Comparator<Client> comparator =
+                switch (order) {
+                    case BY_ID -> BY_ID;
+                    case LAST_NAME_ASC ->
+                            ClientFileRepository.lastNameOrder(false).thenComparing(BY_ID);
+                    case LAST_NAME_DESC ->
+                            ClientFileRepository.lastNameOrder(true).thenComparing(BY_ID);
+                };
 
         return matchingClients(prefix)
                 .sorted(comparator)

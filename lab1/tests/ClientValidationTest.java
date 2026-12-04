@@ -3,23 +3,37 @@ import java.util.Arrays;
 public class ClientValidationTest {
     public static void main(String[] args) {
         Object[] valid = {
-                1L, "Иванов", "Иван", "Иванович", "+79991234567",
-                "Россия", "Москва", "ул. Пушкина, д. 10, кв. 5"
+            1L,
+            "Иванов",
+            "Иван",
+            "Иванович",
+            "+79991234567",
+            "Россия",
+            "Москва",
+            "ул. Пушкина, д. 10, кв. 5"
         };
         String[] fieldNames = {
-                "clientId", "lastName", "firstName", "middleName",
-                "phone", "country", "city", "address"
+            "clientId", "lastName", "firstName", "middleName",
+            "phone", "country", "city", "address"
         };
         Object[][] invalidValues = {
-                {0L, -1L, Long.MIN_VALUE},
-                {null, "", " ", "123", "-", " Иванов", "Иванов ", "Иван--Петров", "А".repeat(101)},
-                {null, "", "\t", "Иван1", "'", "А".repeat(101)},
-                {"", " ", "123", "-", "А".repeat(101)},
-                {null, "", "+7", "+0123456", "9991234567", "+7 (999) abc-45-67",
-                        "+1234567890123456", "+１２３４５６７"},
-                {null, "", " \t\n", "\u2003", "А".repeat(101)},
-                {null, "", "\n", "\u2003", "А".repeat(101)},
-                {null, "", " \t", "\u2003", "А".repeat(251)}
+            {0L, -1L, Long.MIN_VALUE},
+            {null, "", " ", "123", "-", " Иванов", "Иванов ", "Иван--Петров", "А".repeat(101)},
+            {null, "", "\t", "Иван1", "'", "А".repeat(101)},
+            {"", " ", "123", "-", "А".repeat(101)},
+            {
+                null,
+                "",
+                "+7",
+                "+0123456",
+                "9991234567",
+                "+7 (999) abc-45-67",
+                "+1234567890123456",
+                "+１２３４５６７"
+            },
+            {null, "", " \t\n", "\u2003", "А".repeat(101)},
+            {null, "", "\n", "\u2003", "А".repeat(101)},
+            {null, "", " \t", "\u2003", "А".repeat(251)}
         };
 
         int rejectedScenarios = 0;
@@ -34,8 +48,7 @@ public class ClientValidationTest {
                 Object[] before = snapshot(client);
                 expectRejected(
                         () -> setField(client, currentField, invalidValue),
-                        "setter: " + fieldNames[field]
-                );
+                        "setter: " + fieldNames[field]);
                 if (!Arrays.equals(before, snapshot(client))) {
                     throw new AssertionError("Rejected setter changed state: " + fieldNames[field]);
                 }
@@ -44,8 +57,14 @@ public class ClientValidationTest {
         }
 
         Object[] boundary = {
-                Long.MAX_VALUE, "А".repeat(100), "Б".repeat(100), "В".repeat(100),
-                "+123456789012345", "Г".repeat(100), "Д".repeat(100), "Е".repeat(250)
+            Long.MAX_VALUE,
+            "А".repeat(100),
+            "Б".repeat(100),
+            "В".repeat(100),
+            "+123456789012345",
+            "Г".repeat(100),
+            "Д".repeat(100),
+            "Е".repeat(250)
         };
         Client boundaryClient = createClient(boundary);
         if (!Arrays.equals(boundary, snapshot(boundaryClient))) {
@@ -60,10 +79,16 @@ public class ClientValidationTest {
             throw new AssertionError("Valid setters did not update the client.");
         }
 
-        Client optionalNameClient = new Client(
-                2, "O’Neill", "Анна-Мария", null,
-                "+1234567", "Кот-д’Ивуар", "8 Марта", "д. 1"
-        );
+        Client optionalNameClient =
+                new Client(
+                        2,
+                        "O’Neill",
+                        "Анна-Мария",
+                        null,
+                        "+1234567",
+                        "Кот-д’Ивуар",
+                        "8 Марта",
+                        "д. 1");
         optionalNameClient.setMiddleName("Ивановна");
         optionalNameClient.setMiddleName(null);
         if (optionalNameClient.getMiddleName() != null) {
@@ -72,24 +97,31 @@ public class ClientValidationTest {
         optionalNameClient.setFirstName("Jose\u0301");
         Client.validatePhone(optionalNameClient.getPhone());
 
-        System.out.println("PASS: " + rejectedScenarios
-                + " invalid-input scenarios checked in constructor and setter;"
-                + " rejected updates preserved all fields;"
-                + " valid boundaries, setters and optional middle name checked.");
+        System.out.println(
+                "PASS: "
+                        + rejectedScenarios
+                        + " invalid-input scenarios checked in constructor and setter;"
+                        + " rejected updates preserved all fields;"
+                        + " valid boundaries, setters and optional middle name checked.");
     }
 
     private static Client createClient(Object[] values) {
         return new Client(
-                (Long) values[0], (String) values[1], (String) values[2], (String) values[3],
-                (String) values[4], (String) values[5], (String) values[6], (String) values[7]
-        );
+                (Long) values[0],
+                (String) values[1],
+                (String) values[2],
+                (String) values[3],
+                (String) values[4],
+                (String) values[5],
+                (String) values[6],
+                (String) values[7]);
     }
 
     private static Object[] snapshot(Client client) {
         return new Object[] {
-                client.getClientId(), client.getLastName(), client.getFirstName(),
-                client.getMiddleName(), client.getPhone(), client.getCountry(),
-                client.getCity(), client.getAddress()
+            client.getClientId(), client.getLastName(), client.getFirstName(),
+            client.getMiddleName(), client.getPhone(), client.getCountry(),
+            client.getCity(), client.getAddress()
         };
     }
 
@@ -119,4 +151,3 @@ public class ClientValidationTest {
         throw new AssertionError("Invalid input was accepted: " + context);
     }
 }
-

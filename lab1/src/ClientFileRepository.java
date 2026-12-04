@@ -39,13 +39,17 @@ public class ClientFileRepository implements ClientRepository {
 
     // Сначала записываем весь список во временный файл, затем заменяем исходный.
     public void writeAll() throws IOException {
-        List<Map<String, Object>> rows = clients.stream().map(ClientFileRepository::writeClient).toList();
+        List<Map<String, Object>> rows =
+                clients.stream().map(ClientFileRepository::writeClient).toList();
         Path directory = Files.createDirectories(file.getParent());
         Path temporaryFile = Files.createTempFile(directory, "clients-", ".tmp");
         try {
             Files.writeString(temporaryFile, serializer.writeRows(rows));
             try {
-                Files.move(temporaryFile, file, StandardCopyOption.ATOMIC_MOVE,
+                Files.move(
+                        temporaryFile,
+                        file,
+                        StandardCopyOption.ATOMIC_MOVE,
                         StandardCopyOption.REPLACE_EXISTING);
             } catch (AtomicMoveNotSupportedException e) {
                 Files.move(temporaryFile, file, StandardCopyOption.REPLACE_EXISTING);
@@ -74,7 +78,8 @@ public class ClientFileRepository implements ClientRepository {
 
     static long pageOffset(int pageNumber, int pageSize) {
         if (pageNumber < 1 || pageSize < 1) {
-            throw new IllegalArgumentException("Номер и размер страницы должны быть положительными.");
+            throw new IllegalArgumentException(
+                    "Номер и размер страницы должны быть положительными.");
         }
         return (long) (pageNumber - 1) * pageSize;
     }
@@ -155,7 +160,8 @@ public class ClientFileRepository implements ClientRepository {
         } catch (NoSuchFileException e) {
             // С новым файлом начинаем с пустого списка. Файл появится при сохранении.
         } catch (IOException e) {
-            throw new IOException("Не удалось прочитать файл клиентов " + file + ". " + e.getMessage(), e);
+            throw new IOException(
+                    "Не удалось прочитать файл клиентов " + file + ". " + e.getMessage(), e);
         }
         return loaded;
     }
@@ -169,8 +175,7 @@ public class ClientFileRepository implements ClientRepository {
                 readText(row, "phone"),
                 readText(row, "country"),
                 readText(row, "city"),
-                readText(row, "address")
-        );
+                readText(row, "address"));
     }
 
     private static String readText(Map<?, ?> row, String name) {

@@ -6,7 +6,8 @@ public class ClientDbRepositoryDecorator implements ClientRepository {
     private final String lastNamePrefix;
     private final ClientSort sort;
 
-    public ClientDbRepositoryDecorator(ClientDbRepositoryAdapter repository, String lastNamePrefix, ClientSort sort) {
+    public ClientDbRepositoryDecorator(
+            ClientDbRepositoryAdapter repository, String lastNamePrefix, ClientSort sort) {
         this.repository = Objects.requireNonNull(repository, "Репозиторий БД должен быть указан.");
         this.lastNamePrefix = lastNamePrefix;
         this.sort = Objects.requireNonNull(sort, "Порядок сортировки должен быть указан.");
@@ -22,7 +23,8 @@ public class ClientDbRepositoryDecorator implements ClientRepository {
         return getKNShortList(pageNumber, pageSize, lastNamePrefix, sort);
     }
 
-    public List<ClientShort> getKNShortList(int pageNumber, int pageSize, String prefix, ClientSort order) {
+    public List<ClientShort> getKNShortList(
+            int pageNumber, int pageSize, String prefix, ClientSort order) {
         return repository.getKNShortList(pageNumber, pageSize, prefix, order);
     }
 

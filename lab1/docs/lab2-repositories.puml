@@ -1,6 +1,6 @@
 @startuml
 !pragma layout smetana
-title ЛР2 · Пункт 6 · Адаптер репозитория PostgreSQL
+title ЛР2 · Итоговая диаграмма репозиториев
 
 skinparam defaultFontName Arial
 skinparam defaultFontSize 14
@@ -16,6 +16,7 @@ hide circle
 
 class Main {
     {static} + main(args : String[]) : void
+    {static} - demonstrateFilteredPage(filtered : ClientRepository) : void
     {static} - printShortPage(repository : ClientRepository,\npageNumber : int, pageSize : int) : void
 }
 
@@ -28,6 +29,28 @@ interface ClientRepository #EFF6FF {
     + getCount() : int
 }
 
+class ClientFileRepositoryDecorator <<Decorator>> #ECFDF5 {
+    - repository : ClientFileRepository {readOnly}
+    - lastNamePrefix : String {readOnly}
+    - sort : ClientSort {readOnly}
+    + getKNShortList(pageNumber : int, pageSize : int,\nprefix : String, order : ClientSort) : List<ClientShort>
+    + getCount(prefix : String) : int
+}
+
+class ClientDbRepositoryDecorator <<Decorator>> #ECFDF5 {
+    - repository : ClientDbRepositoryAdapter {readOnly}
+    - lastNamePrefix : String {readOnly}
+    - sort : ClientSort {readOnly}
+    + getKNShortList(pageNumber : int, pageSize : int,\nprefix : String, order : ClientSort) : List<ClientShort>
+    + getCount(prefix : String) : int
+}
+
+enum ClientSort {
+    BY_ID
+    LAST_NAME_ASC
+    LAST_NAME_DESC
+}
+
 class ClientFileRepository {
     - file : Path {readOnly}
     - serializer : ClientFileSerializer {readOnly}
@@ -37,7 +60,7 @@ class ClientFileRepository {
     + sortByLastName() : void
 }
 
-class ClientDbRepositoryAdapter #FFF4DC {
+class ClientDbRepositoryAdapter <<Adapter>> #FFF4DC {
     - dbRepository : ClientDbRepository {readOnly}
     + ClientDbRepositoryAdapter(dbRepository : ClientDbRepository)
     + getById(id : long) : Client
@@ -95,8 +118,14 @@ class ClientShort {
 }
 
 Main ..> ClientRepository : использует для вывода
+ClientRepository <|.. ClientFileRepositoryDecorator
+ClientRepository <|.. ClientDbRepositoryDecorator
 ClientRepository <|.. ClientFileRepository
 ClientRepository <|.. ClientDbRepositoryAdapter
+ClientFileRepositoryDecorator --> ClientFileRepository : фильтрует в памяти
+ClientDbRepositoryDecorator --> ClientDbRepositoryAdapter : передаёт фильтр
+ClientFileRepositoryDecorator ..> ClientSort
+ClientDbRepositoryDecorator ..> ClientSort
 ClientDbRepositoryAdapter --> "1" ClientDbRepository : передаёт вызовы\nпреобразует SQLException
 ClientDbRepository --> "1" DatabaseConnectionManager : запрашивает соединение
 ClientFileRepository --> "1" ClientFileSerializer : читает и записывает

@@ -14,8 +14,7 @@ public class Client {
     private String city;
     private String address;
 
-    private Client() {
-    }
+    private Client() {}
 
     Client copy() {
         Client copy = new Client();
@@ -30,8 +29,15 @@ public class Client {
         return copy;
     }
 
-    public Client(long clientId, String lastName, String firstName, String middleName,
-                  String phone, String country, String city, String address) {
+    public Client(
+            long clientId,
+            String lastName,
+            String firstName,
+            String middleName,
+            String phone,
+            String country,
+            String city,
+            String address) {
         validateClientId(clientId);
         validateLastName(lastName);
         validateFirstName(firstName);
@@ -59,9 +65,15 @@ public class Client {
 
     // При загрузке неполных данных каждое поле проверяется отдельно.
     // Пустой ID хранится как 0, пустые текстовые поля — как null.
-    public static Client fromImportedData(String clientId, String lastName, String firstName,
-                                          String middleName, String phone, String country,
-                                          String city, String address) {
+    public static Client fromImportedData(
+            String clientId,
+            String lastName,
+            String firstName,
+            String middleName,
+            String phone,
+            String country,
+            String city,
+            String address) {
         Client client = new Client();
         setImportedField(() -> client.setClientId(parseClientId(clientId)));
         setImportedField(() -> client.setLastName(lastName));
@@ -91,8 +103,7 @@ public class Client {
                 parts[4],
                 parts[5],
                 parts[6],
-                parts[7]
-        );
+                parts[7]);
     }
 
     private static String[] splitClientData(String data) {
@@ -103,7 +114,8 @@ public class Client {
         // -1 сохраняет пустое последнее поле, чтобы проверить отсутствие адреса.
         String[] parts = data.split(";", -1);
         if (parts.length != 8) {
-            throw new IllegalArgumentException("В строке должно быть 8 полей, разделённых точкой с запятой.");
+            throw new IllegalArgumentException(
+                    "В строке должно быть 8 полей, разделённых точкой с запятой.");
         }
         return parts;
     }
@@ -112,14 +124,15 @@ public class Client {
         try {
             return Long.parseLong(value);
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("ID в строке должен быть целым числом в диапазоне long.", e);
+            throw new IllegalArgumentException(
+                    "ID в строке должен быть целым числом в диапазоне long.", e);
         }
     }
-
 
     public long getClientId() {
         return clientId;
     }
+
     public void setClientId(long clientId) {
         validateClientId(clientId);
         this.clientId = clientId;
@@ -128,6 +141,7 @@ public class Client {
     public String getLastName() {
         return lastName;
     }
+
     public void setLastName(String lastName) {
         validateLastName(lastName);
         this.lastName = lastName;
@@ -136,6 +150,7 @@ public class Client {
     public String getFirstName() {
         return firstName;
     }
+
     public void setFirstName(String firstName) {
         validateFirstName(firstName);
         this.firstName = firstName;
@@ -144,6 +159,7 @@ public class Client {
     public String getMiddleName() {
         return middleName;
     }
+
     public void setMiddleName(String middleName) {
         validateMiddleName(middleName);
         this.middleName = middleName;
@@ -152,6 +168,7 @@ public class Client {
     public String getPhone() {
         return phone;
     }
+
     public void setPhone(String phone) {
         this.phone = normalizePhone(phone);
     }
@@ -159,6 +176,7 @@ public class Client {
     public String getCountry() {
         return country;
     }
+
     public void setCountry(String country) {
         validateCountry(country);
         this.country = country;
@@ -167,6 +185,7 @@ public class Client {
     public String getCity() {
         return city;
     }
+
     public void setCity(String city) {
         validateCity(city);
         this.city = city;
@@ -181,22 +200,32 @@ public class Client {
         this.address = address;
     }
 
-
     @Override
     public String toString() {
-        return "ID: " + (clientId == 0 ? "не указано" : Long.toString(clientId))
-                + "\nФамилия: " + displayValue(lastName)
-                + "\nИмя: " + displayValue(firstName)
-                + "\nОтчество: " + displayValue(middleName)
-                + "\nТелефон: " + displayValue(phone)
-                + "\nСтрана: " + displayValue(country)
-                + "\nГород: " + displayValue(city)
-                + "\nАдрес: " + displayValue(address);
+        return "ID: "
+                + (clientId == 0 ? "не указано" : Long.toString(clientId))
+                + "\nФамилия: "
+                + displayValue(lastName)
+                + "\nИмя: "
+                + displayValue(firstName)
+                + "\nОтчество: "
+                + displayValue(middleName)
+                + "\nТелефон: "
+                + displayValue(phone)
+                + "\nСтрана: "
+                + displayValue(country)
+                + "\nГород: "
+                + displayValue(city)
+                + "\nАдрес: "
+                + displayValue(address);
     }
 
     public String toShortString() {
-        return displayValue(lastName) + " " + displayValue(firstName)
-                + ", телефон: " + displayValue(phone);
+        return displayValue(lastName)
+                + " "
+                + displayValue(firstName)
+                + ", телефон: "
+                + displayValue(phone);
     }
 
     private static String displayValue(String value) {
@@ -226,8 +255,8 @@ public class Client {
 
     @Override
     public int hashCode() {
-        return Objects.hash(clientId, lastName, firstName, middleName,
-                phone, country, city, address);
+        return Objects.hash(
+                clientId, lastName, firstName, middleName, phone, country, city, address);
     }
 
     public static void validateClientId(long clientId) {
@@ -281,7 +310,8 @@ public class Client {
         }
 
         if (!normalized.matches("\\+[1-9][0-9]{6,14}")) {
-            throw new IllegalArgumentException("Телефон должен содержать + и от 7 до 15 цифр, первая цифра не должна быть нулём. Допустимы пробелы, скобки и дефисы.");
+            throw new IllegalArgumentException(
+                    "Телефон должен содержать + и от 7 до 15 цифр, первая цифра не должна быть нулём. Допустимы пробелы, скобки и дефисы.");
         }
         return normalized;
     }
@@ -293,8 +323,12 @@ public class Client {
 
         // Учитываем символы Unicode при подсчёте длины.
         if (value.codePointCount(0, value.length()) > maxLength) {
-            throw new IllegalArgumentException("Поле \"" + fieldName
-                    + "\" не должно быть длиннее " + maxLength + " символов.");
+            throw new IllegalArgumentException(
+                    "Поле \""
+                            + fieldName
+                            + "\" не должно быть длиннее "
+                            + maxLength
+                            + " символов.");
         }
     }
 
@@ -302,9 +336,10 @@ public class Client {
         validateText(value, fieldName, 100);
 
         if (!value.matches(NAME_PATTERN)) {
-            throw new IllegalArgumentException("В поле \"" + fieldName
-                    + "\" допустимы буквы, а между частями — пробел, дефис или апостроф.");
+            throw new IllegalArgumentException(
+                    "В поле \""
+                            + fieldName
+                            + "\" допустимы буквы, а между частями — пробел, дефис или апостроф.");
         }
     }
 }
-

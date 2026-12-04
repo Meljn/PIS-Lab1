@@ -20,13 +20,13 @@ public enum DatabaseConnectionManager {
     public Connection getConnection() throws SQLException {
         ConnectionSettings current = settings;
         if (current == null) {
-            throw new IllegalStateException("Сначала настройте менеджер подключений через initialize().");
+            throw new IllegalStateException(
+                    "Сначала настройте менеджер подключений через initialize().");
         }
 
         // Каждый вызов открывает соединение, которое закрывает вызывающий код.
         return DriverManager.getConnection(current.url(), current.user(), current.password());
     }
 
-    private record ConnectionSettings(String url, String user, String password) {
-    }
+    private record ConnectionSettings(String url, String user, String password) {}
 }
