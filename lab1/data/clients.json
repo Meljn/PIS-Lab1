@@ -1,0 +1,30 @@
+[
+  {
+    "clientId": 3,
+    "lastName": "Сидоров",
+    "firstName": "Сергей",
+    "middleName": "Сергеевич",
+    "phone": "+7 (999) 111-11-11",
+    "country": "Россия",
+    "city": "Москва",
+    "address": "ул. Лесная, д. 1"
+  },
+  {
+    "clientId": 2,
+    "lastName": "Смирнова",
+    "firstName": "Анна",
+    "phone": { "number": "+79992222222" },
+    "country": "Россия",
+    "city": "Казань",
+    "address": ""
+  },
+  {
+    "clientId": 1,
+    "lastName": "Иванов",
+    "firstName": "Иван",
+    "middleName": "Иванович",
+    "phone": "8 (999) 333-33-33",
+    "country": "Россия",
+    "city": "Тула"
+  }
+]

@@ -1,109 +1,39 @@
-import java.util.ArrayList;
-import java.util.List;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
 public class Main {
-    public static void main(String[] args) {
-        Client client = new Client(
-                1,
-                "Иванов",
-                "Иван",
-                "Иванович",
-                "+79991234567",
-                "Россия",
-                "Москва",
-                "ул. Пушкина, д. 10, кв. 5"
-        );
-
-        System.out.println("Идентификатор: " + client.getClientId());
-        System.out.println("Имя: " + client.getFirstName());
-        client.setFirstName("Андрей");
-
-        System.out.println("Новое имя: " + client.getFirstName());
+    public static void main(String[] args) throws IOException {
+        Path source = args.length == 0 ? Path.of("data", "clients.json") : Path.of(args[0]);
+        Path workingFile = Files.createTempFile("lab2-clients-", ".jsDon");
         try {
-            new Client(
-                    0, "Иванов", "Иван", null, "+79991234567",
-                    "Россия", "Москва", "ул. Пушкина, д. 10, кв. 5"
-            );
-        } catch (IllegalArgumentException exception) {
-            System.out.println("Ошибка создания: " + exception.getMessage());
-        }
+            Files.copy(source, workingFile, StandardCopyOption.REPLACE_EXISTING);
+            ClientJsonRepository repository = new ClientJsonRepository(workingFile);
 
-        try {
-            client.setFirstName("");
-        } catch (IllegalArgumentException exception) {
-            System.out.println("Ошибка изменения: " + exception.getMessage());
-        }
+            System.out.println("Загружено клиентов: " + repository.readAll().size());
+            System.out.println("\nКлиент с ID 2:");
+            System.out.println(repository.getById(2));
 
-        System.out.println("Имя после отклонённого изменения: " + client.getFirstName());
-        Client clientFromString = new Client(
-                "2;Петров;Пётр;;+79997654321;Россия;Казань;ул. Баумана, д. 1"
-        );
-        System.out.println("Клиент из строки: " + clientFromString.getLastName()
-                + " " + clientFromString.getFirstName());
-        System.out.println("Телефон: " + clientFromString.getPhone());
+            repository.sortByLastName();
+            System.out.println("\nВторая страница по два клиента:");
+            repository.getKNShortList(2, 2).forEach(System.out::println);
 
-        try {
-            new Client("ошибка;Петров;Пётр;;+79997654321;Россия;Казань;ул. Баумана, д. 1");
-        } catch (IllegalArgumentException e) {
-            System.out.println("Ошибка чтения строки: " + e.getMessage());
-        }
+            Client newClient = Client.fromImportedData(null, "Орлова", "Елена", null,
+                    "+79995555555", "Россия", "Москва", null);
+            long newId = repository.add(newClient);
+            System.out.println("\nДобавлен клиент с ID " + newId);
 
-        System.out.println("\nПолная версия клиента:");
-        System.out.println(client);
+            newClient.setCity("Санкт-Петербург");
+            repository.replaceById(newId, newClient);
+            repository.deleteById(1);
+            repository.writeAll();
 
-        System.out.println("\nКраткая версия клиента:");
-        System.out.println(client.toShortString());
-
-        System.out.println("\nКлиент без отчества:");
-        System.out.println(clientFromString);
-        System.out.println(clientFromString.toShortString());
-
-        Client sameClient = new Client(
-                "1;Иванов;Андрей;Иванович;+79991234567;Россия;Москва;ул. Пушкина, д. 10, кв. 5"
-        );
-
-        System.out.println("\nСравнение ссылок через ==: " + (client == sameClient));
-        System.out.println("Сравнение данных через equals: " + client.equals(sameClient));
-        System.out.println("Сравнение с другим клиентом: " + client.equals(clientFromString));
-
-        sameClient.setPhone("+79990000000");
-        System.out.println("Равенство после изменения телефона: " + client.equals(sameClient));
-
-        ClientShort shortClient = ClientMapper.toShort(client);
-        System.out.println("\nОбъект ClientShort через маппер:");
-        System.out.println(shortClient);
-
-        ClientShort shortClientWithoutMiddleName = ClientMapper.toShort(clientFromString);
-        System.out.println("\nОбъект ClientShort без отчества через маппер:");
-        System.out.println(shortClientWithoutMiddleName);
-
-        System.out.println("\nСоздание нескольких клиентов:");
-        String[] clientData = {
-                "3;Сидоров;Сергей;Сергеевич;+7 999 1111111;Россия;Москва;ул. Лесная, д. 1",
-                "4;Смирнов;Алексей;Иванович;7 (999)-222-22-22;Россия;Омск;ул. Мира, д. 2",
-                "5;Кузнецова;Анна;;+79фыв93333333;Россия;Казань;ул. Баумана, д. 3",
-                "7;Орлов;Дмитрий;Андреевич;+79995555555;Россия;Тула;ул. Советская, д. 5"
-        };
-
-        List<Client> clients = new ArrayList<>();
-        int skippedClients = 0;
-
-        for (int i = 0; i < clientData.length; i++) {
-            try {
-                Client newClient = new Client(clientData[i]);
-                clients.add(newClient);
-            } catch (IllegalArgumentException e) {
-                skippedClients++;
-                System.out.println("Запись №" + (i + 1) + " пропущена: " + e.getMessage());
-            }
-        }
-
-        System.out.println("Успешно создано: " + clients.size());
-        System.out.println("Пропущено: " + skippedClients);
-
-        System.out.println("\nСозданные клиенты:");
-        for (Client createdClient : clients) {
-            System.out.println(ClientMapper.toShort(createdClient));
+            ClientJsonRepository reloaded = new ClientJsonRepository(workingFile);
+            System.out.println("Город после замены и повторного чтения: " + reloaded.getById(newId).getCity());
+            System.out.println("Клиентов после сохранения: " + reloaded.getCount());
+        } finally {
+            Files.deleteIfExists(workingFile);
         }
     }
 }

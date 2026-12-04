@@ -1,6 +1,7 @@
 import java.util.Objects;
 
 public class Client {
+    // Части имени разделяются пробелом, дефисом или апострофом.
     private static final String NAME_PATTERN =
             "\\p{L}[\\p{L}\\p{M}]*([ '\\-’]\\p{L}[\\p{L}\\p{M}]*)*";
 
@@ -12,6 +13,22 @@ public class Client {
     private String country;
     private String city;
     private String address;
+
+    private Client() {
+    }
+
+    Client copy() {
+        Client copy = new Client();
+        copy.clientId = clientId;
+        copy.lastName = lastName;
+        copy.firstName = firstName;
+        copy.middleName = middleName;
+        copy.phone = phone;
+        copy.country = country;
+        copy.city = city;
+        copy.address = address;
+        return copy;
+    }
 
     public Client(long clientId, String lastName, String firstName, String middleName,
                   String phone, String country, String city, String address) {
@@ -34,9 +51,35 @@ public class Client {
         this.address = address;
     }
 
-
+    // Формат: id;фамилия;имя;отчество;телефон;страна;город;адрес.
+    // Без отчества поле оставляем пустым. Символ ; внутри значений не используется.
     public Client(String data) {
         this(splitClientData(data));
+    }
+
+    // При загрузке неполных данных каждое поле проверяется отдельно.
+    // Пустой ID хранится как 0, пустые текстовые поля — как null.
+    public static Client fromImportedData(String clientId, String lastName, String firstName,
+                                          String middleName, String phone, String country,
+                                          String city, String address) {
+        Client client = new Client();
+        setImportedField(() -> client.setClientId(parseClientId(clientId)));
+        setImportedField(() -> client.setLastName(lastName));
+        setImportedField(() -> client.setFirstName(firstName));
+        setImportedField(() -> client.setMiddleName(middleName));
+        setImportedField(() -> client.setPhone(phone));
+        setImportedField(() -> client.setCountry(country));
+        setImportedField(() -> client.setCity(city));
+        setImportedField(() -> client.setAddress(address));
+        return client;
+    }
+
+    private static void setImportedField(Runnable setter) {
+        try {
+            setter.run();
+        } catch (IllegalArgumentException ignored) {
+            // Сеттер проверяет значение до присваивания, поэтому поле остаётся пустым.
+        }
     }
 
     private Client(String[] parts) {
@@ -57,6 +100,7 @@ public class Client {
             throw new IllegalArgumentException("Строка с данными клиента не должна быть null.");
         }
 
+        // -1 сохраняет пустое последнее поле, чтобы проверить отсутствие адреса.
         String[] parts = data.split(";", -1);
         if (parts.length != 8) {
             throw new IllegalArgumentException("В строке должно быть 8 полей, разделённых точкой с запятой.");
@@ -137,22 +181,29 @@ public class Client {
         this.address = address;
     }
 
+
     @Override
     public String toString() {
-        return "ID: " + clientId
-                + "\nФамилия: " + lastName
-                + "\nИмя: " + firstName
-                + "\nОтчество: " + (middleName == null ? "не указано" : middleName)
-                + "\nТелефон: " + phone
-                + "\nСтрана: " + country
-                + "\nГород: " + city
-                + "\nАдрес: " + address;
+        return "ID: " + (clientId == 0 ? "не указано" : Long.toString(clientId))
+                + "\nФамилия: " + displayValue(lastName)
+                + "\nИмя: " + displayValue(firstName)
+                + "\nОтчество: " + displayValue(middleName)
+                + "\nТелефон: " + displayValue(phone)
+                + "\nСтрана: " + displayValue(country)
+                + "\nГород: " + displayValue(city)
+                + "\nАдрес: " + displayValue(address);
     }
 
     public String toShortString() {
-        return lastName + " " + firstName + ", телефон: " + phone;
+        return displayValue(lastName) + " " + displayValue(firstName)
+                + ", телефон: " + displayValue(phone);
     }
 
+    private static String displayValue(String value) {
+        return value == null ? "не указано" : value;
+    }
+
+    // Клиенты равны, если совпадают значения всех полей.
     @Override
     public boolean equals(Object obj) {
         if (this == obj) {
@@ -164,13 +215,13 @@ public class Client {
 
         Client other = (Client) obj;
         return clientId == other.clientId
-                && lastName.equals(other.lastName)
-                && firstName.equals(other.firstName)
+                && Objects.equals(lastName, other.lastName)
+                && Objects.equals(firstName, other.firstName)
                 && Objects.equals(middleName, other.middleName)
-                && phone.equals(other.phone)
-                && country.equals(other.country)
-                && city.equals(other.city)
-                && address.equals(other.address);
+                && Objects.equals(phone, other.phone)
+                && Objects.equals(country, other.country)
+                && Objects.equals(city, other.city)
+                && Objects.equals(address, other.address);
     }
 
     @Override
@@ -194,6 +245,7 @@ public class Client {
     }
 
     public static void validateMiddleName(String middleName) {
+        // Отчества может не быть.
         if (middleName != null) {
             validateName(middleName, "Отчество");
         }
@@ -220,8 +272,10 @@ public class Client {
             throw new IllegalArgumentException("Телефон не должен быть null.");
         }
 
+        // Убираем пробелы, скобки и дефисы, оставляя остальные символы для проверки.
         String normalized = phone.replaceAll("[\\s()\\-]", "");
 
+        // Номера из 11 цифр на 8 или 7 без плюса приводим к +7.
         if (normalized.matches("[78][0-9]{10}")) {
             normalized = "+7" + normalized.substring(1);
         }
@@ -237,6 +291,7 @@ public class Client {
             throw new IllegalArgumentException("Поле \"" + fieldName + "\" не заполнено.");
         }
 
+        // Учитываем символы Unicode при подсчёте длины.
         if (value.codePointCount(0, value.length()) > maxLength) {
             throw new IllegalArgumentException("Поле \"" + fieldName
                     + "\" не должно быть длиннее " + maxLength + " символов.");
