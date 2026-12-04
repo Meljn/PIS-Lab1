@@ -1,5 +1,4 @@
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -12,15 +11,7 @@ public class ClientDbRepository {
     private static final String CLIENT_COLUMNS =
             "client_id, last_name, first_name, middle_name, phone, country, city, address_line";
 
-    private final String url;
-    private final String user;
-    private final String password;
-
-    public ClientDbRepository(String url, String user, String password) {
-        this.url = url;
-        this.user = user;
-        this.password = password;
-    }
+    private final DatabaseConnectionManager connectionManager = DatabaseConnectionManager.INSTANCE;
 
     public Client getById(long id) throws SQLException {
         if (id <= 0) {
@@ -28,7 +19,7 @@ public class ClientDbRepository {
         }
 
         String sql = "SELECT " + CLIENT_COLUMNS + " FROM clients WHERE client_id = ?";
-        try (Connection connection = openConnection();
+        try (Connection connection = connectionManager.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, id);
             try (ResultSet rows = statement.executeQuery()) {
@@ -45,7 +36,7 @@ public class ClientDbRepository {
         long offset = (long) (pageNumber - 1) * pageSize;
         String sql = "SELECT " + CLIENT_COLUMNS + " FROM clients ORDER BY client_id LIMIT ? OFFSET ?";
         List<ClientShort> page = new ArrayList<>();
-        try (Connection connection = openConnection();
+        try (Connection connection = connectionManager.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, pageSize);
             statement.setLong(2, offset);
@@ -65,7 +56,7 @@ public class ClientDbRepository {
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 RETURNING client_id
                 """;
-        try (Connection connection = openConnection();
+        try (Connection connection = connectionManager.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             setClientFields(statement, client);
             try (ResultSet rows = statement.executeQuery()) {
@@ -87,7 +78,7 @@ public class ClientDbRepository {
                 SET last_name = ?, first_name = ?, middle_name = ?, phone = ?, country = ?, city = ?, address_line = ?
                 WHERE client_id = ?
                 """;
-        try (Connection connection = openConnection();
+        try (Connection connection = connectionManager.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             setClientFields(statement, replacement);
             statement.setLong(8, id);
@@ -101,7 +92,7 @@ public class ClientDbRepository {
         }
 
         String sql = "DELETE FROM clients WHERE client_id = ?";
-        try (Connection connection = openConnection();
+        try (Connection connection = connectionManager.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, id);
             return statement.executeUpdate() == 1;
@@ -109,16 +100,12 @@ public class ClientDbRepository {
     }
 
     public int getCount() throws SQLException {
-        try (Connection connection = openConnection();
+        try (Connection connection = connectionManager.getConnection();
              Statement statement = connection.createStatement();
              ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM clients")) {
             rows.next();
             return rows.getInt(1);
         }
-    }
-
-    private Connection openConnection() throws SQLException {
-        return DriverManager.getConnection(url, user, password);
     }
 
     private static Client readClient(ResultSet row) throws SQLException {

@@ -32,7 +32,8 @@ public class Main {
             throw new IllegalArgumentException("Для запуска Main db укажите LAB2_DB_URL и LAB2_DB_USER.");
         }
 
-        ClientDbRepository repository = new ClientDbRepository(url, user, password);
+        DatabaseConnectionManager.INSTANCE.initialize(url, user, password);
+        ClientDbRepository repository = new ClientDbRepository();
         System.out.println("Клиентов в PostgreSQL: " + repository.getCount());
         System.out.println("Первая страница:");
         repository.getKNShortList(1, 5).forEach(System.out::println);
