@@ -32,10 +32,15 @@ public class Main {
         }
 
         DatabaseConnectionManager.INSTANCE.initialize(url, user, password);
-        ClientRepository repository = new ClientDbRepositoryAdapter(new ClientDbRepository());
+        ClientDbRepositoryAdapter repository = new ClientDbRepositoryAdapter(new ClientDbRepository());
         System.out.println("Клиентов в PostgreSQL: " + repository.getCount());
         System.out.println("Первая страница:");
         printShortPage(repository, 1, 5);
+
+        ClientRepository filtered = new ClientDbRepositoryDecorator(repository, "С", ClientSort.LAST_NAME_DESC);
+        System.out.println("\nКлиентов с фамилией на «С»: " + filtered.getCount());
+        System.out.println("Первая страница по убыванию фамилии:");
+        printShortPage(filtered, 1, 5);
     }
 
     private static void demonstrate(Path source, ClientFileSerializer serializer) throws IOException {

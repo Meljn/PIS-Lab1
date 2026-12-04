@@ -2,7 +2,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -10,6 +9,8 @@ import java.util.Objects;
 public class ClientDbRepository {
     private static final String CLIENT_COLUMNS =
             "client_id, last_name, first_name, middle_name, phone, country, city, address_line";
+    private static final String LAST_NAME_FILTER =
+            " WHERE (CAST(? AS text) IS NULL OR starts_with(last_name, ?))";
 
     private final DatabaseConnectionManager connectionManager = DatabaseConnectionManager.INSTANCE;
 
@@ -29,17 +30,29 @@ public class ClientDbRepository {
     }
 
     public List<ClientShort> getKNShortList(int pageNumber, int pageSize) throws SQLException {
+        return getKNShortList(pageNumber, pageSize, null, ClientSort.BY_ID);
+    }
+
+    List<ClientShort> getKNShortList(int pageNumber, int pageSize, String lastNamePrefix, ClientSort sort)
+            throws SQLException {
         if (pageNumber < 1 || pageSize < 1) {
             throw new IllegalArgumentException("Номер и размер страницы должны быть положительными.");
         }
 
         long offset = (long) (pageNumber - 1) * pageSize;
-        String sql = "SELECT " + CLIENT_COLUMNS + " FROM clients ORDER BY client_id LIMIT ? OFFSET ?";
+        String orderBy = switch (sort) {
+            case BY_ID -> "client_id";
+            case LAST_NAME_ASC -> "last_name ASC NULLS LAST, client_id";
+            case LAST_NAME_DESC -> "last_name DESC NULLS LAST, client_id";
+        };
+        String sql = "SELECT " + CLIENT_COLUMNS + " FROM clients" + LAST_NAME_FILTER
+                + " ORDER BY " + orderBy + " LIMIT ? OFFSET ?";
         List<ClientShort> page = new ArrayList<>();
         try (Connection connection = connectionManager.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, pageSize);
-            statement.setLong(2, offset);
+            setLastNamePrefix(statement, lastNamePrefix);
+            statement.setInt(3, pageSize);
+            statement.setLong(4, offset);
             try (ResultSet rows = statement.executeQuery()) {
                 while (rows.next()) {
                     page.add(ClientMapper.toShort(readClient(rows)));
@@ -100,12 +113,25 @@ public class ClientDbRepository {
     }
 
     public int getCount() throws SQLException {
+        return getCount(null);
+    }
+
+    int getCount(String lastNamePrefix) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM clients" + LAST_NAME_FILTER;
         try (Connection connection = connectionManager.getConnection();
-             Statement statement = connection.createStatement();
-             ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM clients")) {
-            rows.next();
-            return rows.getInt(1);
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            setLastNamePrefix(statement, lastNamePrefix);
+            try (ResultSet rows = statement.executeQuery()) {
+                rows.next();
+                return rows.getInt(1);
+            }
         }
+    }
+
+    private static void setLastNamePrefix(PreparedStatement statement, String lastNamePrefix) throws SQLException {
+        String prefix = lastNamePrefix == null || lastNamePrefix.isBlank() ? null : lastNamePrefix.strip();
+        statement.setString(1, prefix);
+        statement.setString(2, prefix);
     }
 
     private static Client readClient(ResultSet row) throws SQLException {

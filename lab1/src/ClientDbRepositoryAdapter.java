@@ -20,8 +20,12 @@ public class ClientDbRepositoryAdapter implements ClientRepository {
 
     @Override
     public List<ClientShort> getKNShortList(int pageNumber, int pageSize) {
+        return getKNShortList(pageNumber, pageSize, null, ClientSort.BY_ID);
+    }
+
+    List<ClientShort> getKNShortList(int pageNumber, int pageSize, String lastNamePrefix, ClientSort sort) {
         try {
-            return dbRepository.getKNShortList(pageNumber, pageSize);
+            return dbRepository.getKNShortList(pageNumber, pageSize, lastNamePrefix, sort);
         } catch (SQLException e) {
             throw new IllegalStateException("Не удалось получить страницу клиентов из PostgreSQL.", e);
         }
@@ -56,8 +60,12 @@ public class ClientDbRepositoryAdapter implements ClientRepository {
 
     @Override
     public int getCount() {
+        return getCount(null);
+    }
+
+    int getCount(String lastNamePrefix) {
         try {
-            return dbRepository.getCount();
+            return dbRepository.getCount(lastNamePrefix);
         } catch (SQLException e) {
             throw new IllegalStateException("Не удалось получить количество клиентов из PostgreSQL.", e);
         }
