@@ -5,13 +5,13 @@ import java.nio.file.StandardCopyOption;
 
 public class Main {
     public static void main(String[] args) throws IOException {
-        Path source = args.length == 0 ? Path.of("data", "clients.json") : Path.of(args[0]);
-        Path workingFile = Files.createTempFile("lab2-clients-", ".jsDon");
+        Path source = args.length == 0 ? Path.of("data", "clients.yaml") : Path.of(args[0]);
+        Path workingFile = Files.createTempFile("lab2-clients-", ".yaml");
         try {
             Files.copy(source, workingFile, StandardCopyOption.REPLACE_EXISTING);
-            ClientJsonRepository repository = new ClientJsonRepository(workingFile);
+            ClientYamlRepository repository = new ClientYamlRepository(workingFile);
 
-            System.out.println("Загружено клиентов: " + repository.readAll().size());
+            System.out.println("Загружено клиентов из YAML: " + repository.readAll().size());
             System.out.println("\nКлиент с ID 2:");
             System.out.println(repository.getById(2));
 
@@ -26,10 +26,10 @@ public class Main {
 
             newClient.setCity("Санкт-Петербург");
             repository.replaceById(newId, newClient);
-            repository.deleteById(1);
+            System.out.println("Клиент с ID 1 удалён: " + repository.deleteById(1));
             repository.writeAll();
 
-            ClientJsonRepository reloaded = new ClientJsonRepository(workingFile);
+            ClientYamlRepository reloaded = new ClientYamlRepository(workingFile);
             System.out.println("Город после замены и повторного чтения: " + reloaded.getById(newId).getCity());
             System.out.println("Клиентов после сохранения: " + reloaded.getCount());
         } finally {

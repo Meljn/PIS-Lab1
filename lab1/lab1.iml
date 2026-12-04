@@ -17,5 +17,14 @@
         <SOURCES />
       </library>
     </orderEntry>
+    <orderEntry type="module-library">
+      <library name="SnakeYAML Engine 2.9">
+        <CLASSES>
+          <root url="jar://$MODULE_DIR$/lib/snakeyaml-engine-2.9.jar!/" />
+        </CLASSES>
+        <JAVADOC />
+        <SOURCES />
+      </library>
+    </orderEntry>
   </component>
 </module>
