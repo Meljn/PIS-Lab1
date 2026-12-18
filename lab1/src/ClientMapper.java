@@ -9,7 +9,8 @@ public class ClientMapper {
                 (getInitial(client.getFirstName()) + " " + getInitial(client.getMiddleName()))
                         .trim();
 
-        return new ClientShort(client.getLastName(), initials, client.getPhone());
+        return new ClientShort(
+                client.getClientId(), client.getLastName(), initials, client.getPhone());
     }
 
     private static String getInitial(String name) {

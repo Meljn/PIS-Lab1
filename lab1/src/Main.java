@@ -17,6 +17,11 @@ public class Main {
             demonstrateDatabase();
             return;
         }
+        if (args[0].equals("web")) {
+            int port = args.length > 1 ? Integer.parseInt(args[1]) : 8080;
+            ClientWebApp.start(port);
+            return;
+        }
 
         Path source = Path.of(args[0]);
         String fileName = source.getFileName().toString().toLowerCase(Locale.ROOT);
