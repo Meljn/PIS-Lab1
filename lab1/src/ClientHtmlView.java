@@ -48,15 +48,15 @@ final class ClientHtmlView {
                 td.phone { white-space: nowrap; font-variant-numeric: tabular-nums; }
                 .empty { padding: 20px; }
                 .list-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
-                .list-filter {
+                .list-options {
                   display: flex;
                   flex-wrap: wrap;
                   align-items: end;
                   gap: 12px;
                   margin-bottom: 16px;
                 }
-                .list-filter label { flex: 1 1 230px; max-width: 360px; }
-                .list-filter a { padding-block: 10px; }
+                .list-options label { flex: 1 1 180px; max-width: 280px; }
+                .list-options a { padding-block: 10px; }
                 .button {
                   display: inline-block;
                   padding: 10px 16px;
@@ -103,7 +103,7 @@ final class ClientHtmlView {
                 .confirm-dialog iframe { height: min(365px, calc(100dvh - 70px)); }
                 .client-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 20px; }
                 .form-field { display: grid; gap: 6px; font-weight: 550; }
-                .form-field input {
+                .form-field input, .form-field select {
                   min-width: 0;
                   padding: 9px 10px;
                   border: 1px solid #abbfc7;
@@ -196,7 +196,7 @@ final class ClientHtmlView {
                         .append(escape(addLink))
                         .append(
                                 "\" data-client-form=\"Добавление клиента\">Добавить клиента</a></header>");
-        appendFilter(body, query.prefix());
+        appendListOptions(body, query);
         body.append("<div class=\"panel\">");
         if (rows.isEmpty()) {
             body.append("<p class=\"empty\">")
@@ -256,18 +256,32 @@ final class ClientHtmlView {
         return document("Клиенты", body.toString());
     }
 
-    private static void appendFilter(StringBuilder body, String prefix) {
+    private static void appendListOptions(StringBuilder body, ClientListQuery query) {
         body.append(
                 """
-                <form class="list-filter" method="get" action="/">
+                <form class="list-options" method="get" action="/">
                   <label class="form-field">Начало фамилии<input type="search" name="prefix" value="%s" placeholder="Например, См"></label>
-                  <button class="button" type="submit">Найти</button>
+                  <label class="form-field">Сортировка<select name="sort">
                 """
-                        .formatted(escape(prefix)));
-        if (!prefix.isEmpty()) {
+                        .formatted(escape(query.prefix())));
+        appendSortOption(body, query.sort(), ClientSort.DEFAULT, "Как в файле");
+        appendSortOption(body, query.sort(), ClientSort.LAST_NAME_ASC, "По фамилии (А–Я)");
+        appendSortOption(body, query.sort(), ClientSort.LAST_NAME_DESC, "По фамилии (Я–А)");
+        appendSortOption(body, query.sort(), ClientSort.BY_ID, "По ID");
+        body.append("</select></label><button class=\"button\" type=\"submit\">Применить</button>");
+        if (query.hasSelectionOptions()) {
             body.append("<a href=\"/\">Сбросить</a>");
         }
         body.append("</form>");
+    }
+
+    private static void appendSortOption(
+            StringBuilder body, ClientSort current, ClientSort option, String label) {
+        body.append("<option value=\"").append(option.name()).append('"');
+        if (current == option) {
+            body.append(" selected");
+        }
+        body.append('>').append(label).append("</option>");
     }
 
     static String details(List<Field> fields, String back) {

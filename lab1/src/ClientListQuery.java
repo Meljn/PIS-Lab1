@@ -2,7 +2,7 @@ import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
-record ClientListQuery(int page, String prefix) {
+record ClientListQuery(int page, String prefix, ClientSort sort) {
     static final int PAGE_SIZE = 10;
 
     ClientListQuery {
@@ -15,6 +15,7 @@ record ClientListQuery(int page, String prefix) {
     static ClientListQuery parse(String query) {
         int page = 1;
         String prefix = "";
+        ClientSort sort = ClientSort.DEFAULT;
         if (query != null && !query.isEmpty()) {
             for (String part : query.split("&")) {
                 String[] pair = part.split("=", 2);
@@ -25,18 +26,22 @@ record ClientListQuery(int page, String prefix) {
                 switch (pair[0]) {
                     case "page" -> page = Integer.parseInt(value);
                     case "prefix" -> prefix = value;
+                    case "sort" -> sort = ClientSort.valueOf(value);
                     default -> throw new IllegalArgumentException("Неизвестный параметр списка.");
                 }
             }
         }
-        return new ClientListQuery(page, prefix);
+        return new ClientListQuery(page, prefix, sort);
+    }
+
+    boolean hasSelectionOptions() {
+        return !prefix.isEmpty() || sort != ClientSort.DEFAULT;
     }
 
     ClientRepository select(ClientFileRepository repository) {
-        if (prefix.isEmpty()) {
-            return repository;
-        }
-        return new ClientFileRepositoryDecorator(repository, prefix, ClientSort.DEFAULT);
+        return hasSelectionOptions()
+                ? new ClientFileRepositoryDecorator(repository, prefix, sort)
+                : repository;
     }
 
     String href(String path) {
@@ -45,9 +50,10 @@ record ClientListQuery(int page, String prefix) {
 
     String href(String path, int pageNumber) {
         String url = path + "?page=" + pageNumber;
-        return prefix.isEmpty()
-                ? url
-                : url + "&prefix=" + URLEncoder.encode(prefix, StandardCharsets.UTF_8);
+        if (!prefix.isEmpty()) {
+            url += "&prefix=" + URLEncoder.encode(prefix, StandardCharsets.UTF_8);
+        }
+        return sort == ClientSort.DEFAULT ? url : url + "&sort=" + sort.name();
     }
 
     String returnToList(ClientFileRepository repository) {

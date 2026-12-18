@@ -80,7 +80,8 @@ final class ClientWebController implements HttpHandler {
                     href == null ? null : query.href(href + ClientEditController.PATH_SUFFIX);
             String deleteLink =
                     href == null ? null : query.href(href + ClientDeleteController.PATH_SUFFIX);
-            String detailLink = href == null || query.prefix().isEmpty() ? href : query.href(href);
+            String detailLink =
+                    href == null || !query.hasSelectionOptions() ? href : query.href(href);
             rows.add(
                     new ClientHtmlView.Row(
                             client.getLastName(),
@@ -110,7 +111,7 @@ final class ClientWebController implements HttpHandler {
 
         ClientListQuery query = readQuery(exchange);
         if (query != null) {
-            String back = query.prefix().isEmpty() ? "/" : query.href("/");
+            String back = query.hasSelectionOptions() ? query.href("/") : "/";
             new ClientDetailsController(exchange, back)
                     .open(new ObservableClientDetails(repository), id);
         }
