@@ -33,21 +33,20 @@ public class ClientFileRepositoryDecorator implements ClientRepository {
     public List<ClientShort> getKNShortList(
             int pageNumber, int pageSize, String prefix, ClientSort order) {
         long offset = ClientFileRepository.pageOffset(pageNumber, pageSize);
-        Comparator<Client> comparator =
+        Stream<Client> matches = matchingClients(prefix);
+        Stream<Client> ordered =
                 switch (order) {
-                    case BY_ID -> BY_ID;
+                    case DEFAULT -> matches;
+                    case BY_ID -> matches.sorted(BY_ID);
                     case LAST_NAME_ASC ->
-                            ClientFileRepository.lastNameOrder(false).thenComparing(BY_ID);
+                            matches.sorted(
+                                    ClientFileRepository.lastNameOrder(false).thenComparing(BY_ID));
                     case LAST_NAME_DESC ->
-                            ClientFileRepository.lastNameOrder(true).thenComparing(BY_ID);
+                            matches.sorted(
+                                    ClientFileRepository.lastNameOrder(true).thenComparing(BY_ID));
                 };
 
-        return matchingClients(prefix)
-                .sorted(comparator)
-                .skip(offset)
-                .limit(pageSize)
-                .map(ClientMapper::toShort)
-                .toList();
+        return ordered.skip(offset).limit(pageSize).map(ClientMapper::toShort).toList();
     }
 
     @Override
@@ -83,7 +82,7 @@ public class ClientFileRepositoryDecorator implements ClientRepository {
         }
         return clients.filter(client -> {
             String lastName = client.getLastName();
-            return lastName != null && lastName.startsWith(filter);
+            return lastName != null && lastName.regionMatches(true, 0, filter, 0, filter.length());
         });
     }
 }

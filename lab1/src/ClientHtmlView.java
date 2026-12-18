@@ -48,6 +48,15 @@ final class ClientHtmlView {
                 td.phone { white-space: nowrap; font-variant-numeric: tabular-nums; }
                 .empty { padding: 20px; }
                 .list-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+                .list-filter {
+                  display: flex;
+                  flex-wrap: wrap;
+                  align-items: end;
+                  gap: 12px;
+                  margin-bottom: 16px;
+                }
+                .list-filter label { flex: 1 1 230px; max-width: 360px; }
+                .list-filter a { padding-block: 10px; }
                 .button {
                   display: inline-block;
                   padding: 10px 16px;
@@ -173,21 +182,29 @@ final class ClientHtmlView {
     static String list(
             List<Row> rows,
             int count,
-            int page,
+            ClientListQuery query,
             int pages,
             String previous,
             String next,
             String addLink) {
+        boolean filtered = !query.prefix().isEmpty();
         StringBuilder body =
-                new StringBuilder(
-                                "<header class=\"list-header\"><div><h1>Клиенты</h1><p>Всего записей: ")
+                new StringBuilder("<header class=\"list-header\"><div><h1>Клиенты</h1><p>")
+                        .append(filtered ? "Найдено записей: " : "Всего записей: ")
                         .append(count)
                         .append("</p></div><a id=\"add-client\" class=\"button\" href=\"")
                         .append(escape(addLink))
                         .append(
-                                "\" data-client-form=\"Добавление клиента\">Добавить клиента</a></header><div class=\"panel\">");
+                                "\" data-client-form=\"Добавление клиента\">Добавить клиента</a></header>");
+        appendFilter(body, query.prefix());
+        body.append("<div class=\"panel\">");
         if (rows.isEmpty()) {
-            body.append("<p class=\"empty\">Список клиентов пуст.</p>");
+            body.append("<p class=\"empty\">")
+                    .append(
+                            filtered
+                                    ? "Нет клиентов с таким началом фамилии."
+                                    : "Список клиентов пуст.")
+                    .append("</p>");
         } else {
             body.append(
                     """
@@ -229,20 +246,39 @@ final class ClientHtmlView {
         }
         body.append("</div><nav aria-label=\"Страницы списка\">");
         appendLink(body, previous, "Назад");
-        body.append("<span>Страница ").append(page).append(" из ").append(pages).append("</span>");
+        body.append("<span>Страница ")
+                .append(query.page())
+                .append(" из ")
+                .append(pages)
+                .append("</span>");
         appendLink(body, next, "Дальше");
         body.append("</nav>").append(CLIENT_DIALOG);
         return document("Клиенты", body.toString());
     }
 
-    static String details(List<Field> fields) {
+    private static void appendFilter(StringBuilder body, String prefix) {
+        body.append(
+                """
+                <form class="list-filter" method="get" action="/">
+                  <label class="form-field">Начало фамилии<input type="search" name="prefix" value="%s" placeholder="Например, См"></label>
+                  <button class="button" type="submit">Найти</button>
+                """
+                        .formatted(escape(prefix)));
+        if (!prefix.isEmpty()) {
+            body.append("<a href=\"/\">Сбросить</a>");
+        }
+        body.append("</form>");
+    }
+
+    static String details(List<Field> fields, String back) {
         StringBuilder body =
                 new StringBuilder(
                         """
-                        <a class="back" href="/">← К списку клиентов</a>
+                        <a class="back" href="%s">← К списку клиентов</a>
                         <header><h1>Карточка клиента</h1></header>
                         <dl class="panel">
-                        """);
+                        """
+                                .formatted(escape(back)));
         for (Field field : fields) {
             body.append("<dt>")
                     .append(escape(field.label()))

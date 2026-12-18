@@ -5,9 +5,11 @@ import java.util.List;
 
 final class ClientDetailsController implements ObservableClientDetails.Observer {
     private final HttpExchange exchange;
+    private final String back;
 
-    ClientDetailsController(HttpExchange exchange) {
+    ClientDetailsController(HttpExchange exchange, String back) {
         this.exchange = exchange;
+        this.back = back;
     }
 
     void open(ObservableClientDetails source, long id) throws IOException {
@@ -36,6 +38,6 @@ final class ClientDetailsController implements ObservableClientDetails.Observer 
                         new ClientHtmlView.Field("Страна", client.getCountry()),
                         new ClientHtmlView.Field("Город", client.getCity()),
                         new ClientHtmlView.Field("Адрес", client.getAddress()));
-        HtmlResponse.send(exchange, 200, ClientHtmlView.details(fields));
+        HtmlResponse.send(exchange, 200, ClientHtmlView.details(fields, back));
     }
 }

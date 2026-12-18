@@ -14,10 +14,10 @@ final class ClientCreateController {
         this.repository = repository;
     }
 
-    void handle(HttpExchange exchange, int page) throws IOException {
+    void handle(HttpExchange exchange, ClientListQuery query) throws IOException {
         switch (exchange.getRequestMethod()) {
-            case "GET" -> showForm(exchange, page, 200, Map.of(), null);
-            case "POST" -> save(exchange, page);
+            case "GET" -> showForm(exchange, query, 200, Map.of(), null);
+            case "POST" -> save(exchange, query);
             default -> {
                 exchange.getResponseHeaders().set("Allow", "GET, POST");
                 HtmlResponse.send(exchange, 405, ClientHtmlView.message("Метод не поддерживается"));
@@ -25,13 +25,13 @@ final class ClientCreateController {
         }
     }
 
-    private void save(HttpExchange exchange, int page) throws IOException {
+    private void save(HttpExchange exchange, ClientListQuery query) throws IOException {
         ClientFormInput input = ClientFormInput.read(exchange);
         if (input.error() != null) {
             if (input.status() == 403 || input.status() == 415) {
                 HtmlResponse.send(exchange, input.status(), ClientHtmlView.message(input.error()));
             } else {
-                showForm(exchange, page, input.status(), input.fields(), input.error());
+                showForm(exchange, query, input.status(), input.fields(), input.error());
             }
             return;
         }
@@ -50,38 +50,38 @@ final class ClientCreateController {
                             fields.get("city"),
                             fields.get("address"));
         } catch (IllegalArgumentException e) {
-            showForm(exchange, page, 422, fields, e.getMessage());
+            showForm(exchange, query, 422, fields, e.getMessage());
             return;
         }
 
         try {
             repository.addAndSave(client);
         } catch (ArithmeticException e) {
-            showForm(exchange, page, 409, fields, "Свободный ID клиента закончился.");
+            showForm(exchange, query, 409, fields, "Свободный ID клиента закончился.");
             return;
         } catch (IOException e) {
             System.err.println("Ошибка записи клиентов: " + e.getMessage());
-            showForm(exchange, page, 500, fields, "Не удалось сохранить клиента в файл.");
+            showForm(exchange, query, 500, fields, "Не удалось сохранить клиента в файл.");
             return;
         }
 
-        HtmlResponse.redirect(exchange, listLink(page));
-    }
-
-    private static String listLink(int page) {
-        return "/?page=" + page;
+        HtmlResponse.redirect(exchange, query.returnToList(repository));
     }
 
     private static void showForm(
-            HttpExchange exchange, int page, int status, Map<String, String> fields, String error)
+            HttpExchange exchange,
+            ClientListQuery query,
+            int status,
+            Map<String, String> fields,
+            String error)
             throws IOException {
         HtmlResponse.send(
                 exchange,
                 status,
                 ClientFormView.form(
                         "Новый клиент",
-                        PATH + "?page=" + page,
-                        listLink(page),
+                        query.href(PATH),
+                        query.href("/"),
                         fields,
                         REQUIRED_FIELDS,
                         error));

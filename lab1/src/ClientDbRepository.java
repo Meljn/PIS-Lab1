@@ -44,7 +44,7 @@ public class ClientDbRepository {
         long offset = (long) (pageNumber - 1) * pageSize;
         String orderBy =
                 switch (sort) {
-                    case BY_ID -> "client_id";
+                    case DEFAULT, BY_ID -> "client_id";
                     case LAST_NAME_ASC -> "last_name ASC NULLS LAST, client_id";
                     case LAST_NAME_DESC -> "last_name DESC NULLS LAST, client_id";
                 };

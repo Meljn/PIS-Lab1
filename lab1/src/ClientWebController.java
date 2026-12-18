@@ -7,15 +7,13 @@ import java.util.List;
 
 final class ClientWebController implements HttpHandler {
     private static final String DETAILS_PREFIX = "/clients/";
-    private static final int PAGE_SIZE = 10;
-
-    private final ClientRepository repository;
+    private final ClientFileRepository repository;
     private final ClientCreateController createController;
     private final ClientEditController editController;
     private final ClientDeleteController deleteController;
 
     ClientWebController(
-            ClientRepository repository,
+            ClientFileRepository repository,
             ClientCreateController createController,
             ClientEditController editController,
             ClientDeleteController deleteController) {
@@ -30,9 +28,9 @@ final class ClientWebController implements HttpHandler {
         try (exchange) {
             String path = exchange.getRequestURI().getPath();
             if (path.equals(ClientCreateController.PATH)) {
-                int page = readRequestedPage(exchange);
-                if (page > 0) {
-                    createController.handle(exchange, page);
+                ClientListQuery query = readQuery(exchange);
+                if (query != null) {
+                    createController.handle(exchange, query);
                 }
                 return;
             }
@@ -61,43 +59,44 @@ final class ClientWebController implements HttpHandler {
     }
 
     private void showList(HttpExchange exchange) throws IOException {
-        int page = readRequestedPage(exchange);
-        if (page == 0) {
+        ClientListQuery query = readQuery(exchange);
+        if (query == null) {
             return;
         }
 
-        int count = repository.getCount();
-        int pages = Math.max(1, (int) ((count + (long) PAGE_SIZE - 1) / PAGE_SIZE));
+        ClientRepository selection = query.select(repository);
+        int page = query.page();
+        int count = selection.getCount();
+        int pages = ClientListQuery.pageCount(count);
         if (page > pages) {
             HtmlResponse.send(exchange, 404, ClientHtmlView.message("Страница списка не найдена"));
             return;
         }
 
         List<ClientHtmlView.Row> rows = new ArrayList<>();
-        for (ClientShort client : repository.getKNShortList(page, PAGE_SIZE)) {
+        for (ClientShort client : selection.getKNShortList(page, ClientListQuery.PAGE_SIZE)) {
             String href = client.getClientId() > 0 ? DETAILS_PREFIX + client.getClientId() : null;
             String editLink =
-                    href == null ? null : href + ClientEditController.PATH_SUFFIX + "?page=" + page;
+                    href == null ? null : query.href(href + ClientEditController.PATH_SUFFIX);
             String deleteLink =
-                    href == null
-                            ? null
-                            : href + ClientDeleteController.PATH_SUFFIX + "?page=" + page;
+                    href == null ? null : query.href(href + ClientDeleteController.PATH_SUFFIX);
+            String detailLink = href == null || query.prefix().isEmpty() ? href : query.href(href);
             rows.add(
                     new ClientHtmlView.Row(
                             client.getLastName(),
                             client.getInitials(),
                             client.getPhone(),
-                            href,
+                            detailLink,
                             editLink,
                             deleteLink));
         }
-        String previous = page > 1 ? "/?page=" + (page - 1) : null;
-        String next = page < pages ? "/?page=" + (page + 1) : null;
-        String addLink = ClientCreateController.PATH + "?page=" + page;
+        String previous = page > 1 ? query.href("/", page - 1) : null;
+        String next = page < pages ? query.href("/", page + 1) : null;
+        String addLink = query.href(ClientCreateController.PATH);
         HtmlResponse.send(
                 exchange,
                 200,
-                ClientHtmlView.list(rows, count, page, pages, previous, next, addLink));
+                ClientHtmlView.list(rows, count, query, pages, previous, next, addLink));
     }
 
     private void openDetails(HttpExchange exchange, String pathId) throws IOException {
@@ -109,7 +108,12 @@ final class ClientWebController implements HttpHandler {
             return;
         }
 
-        new ClientDetailsController(exchange).open(new ObservableClientDetails(repository), id);
+        ClientListQuery query = readQuery(exchange);
+        if (query != null) {
+            String back = query.prefix().isEmpty() ? "/" : query.href("/");
+            new ClientDetailsController(exchange, back)
+                    .open(new ObservableClientDetails(repository), id);
+        }
     }
 
     private void openClientAction(HttpExchange exchange, String clientPath) throws IOException {
@@ -121,38 +125,24 @@ final class ClientWebController implements HttpHandler {
             HtmlResponse.send(exchange, 404, ClientHtmlView.message("Клиент не найден"));
             return;
         }
-        int page = readRequestedPage(exchange);
-        if (page == 0) {
+        ClientListQuery query = readQuery(exchange);
+        if (query == null) {
             return;
         }
         if (clientPath.endsWith(ClientDeleteController.PATH_SUFFIX)) {
-            deleteController.handle(exchange, id, page, PAGE_SIZE);
+            deleteController.handle(exchange, id, query);
         } else {
-            editController.handle(exchange, id, page);
+            editController.handle(exchange, id, query);
         }
     }
 
-    private static int readRequestedPage(HttpExchange exchange) throws IOException {
+    private static ClientListQuery readQuery(HttpExchange exchange) throws IOException {
         try {
-            return readPage(exchange.getRequestURI().getRawQuery());
+            return ClientListQuery.parse(exchange.getRequestURI().getRawQuery());
         } catch (IllegalArgumentException e) {
             HtmlResponse.send(
-                    exchange, 400, ClientHtmlView.message("Укажите положительный номер страницы"));
-            return 0;
+                    exchange, 400, ClientHtmlView.message("Некорректные параметры списка"));
+            return null;
         }
-    }
-
-    private static int readPage(String query) {
-        if (query == null) {
-            return 1;
-        }
-        if (!query.startsWith("page=")) {
-            throw new IllegalArgumentException("Ожидался параметр page.");
-        }
-        int page = Integer.parseInt(query.substring("page=".length()));
-        if (page < 1) {
-            throw new IllegalArgumentException("Номер страницы должен быть положительным.");
-        }
-        return page;
     }
 }

@@ -14,7 +14,7 @@ final class ClientDeleteController {
         this.repository = repository;
     }
 
-    void handle(HttpExchange exchange, long id, int page, int pageSize) throws IOException {
+    void handle(HttpExchange exchange, long id, ClientListQuery query) throws IOException {
         String method = exchange.getRequestMethod();
         if (!method.equals("GET") && !method.equals("POST")) {
             exchange.getResponseHeaders().set("Allow", "GET, POST");
@@ -29,13 +29,13 @@ final class ClientDeleteController {
         }
 
         if (method.equals("GET")) {
-            showConfirmation(exchange, client, page, 200, null);
+            showConfirmation(exchange, client, query, 200, null);
             return;
         }
-        delete(exchange, client, page, pageSize);
+        delete(exchange, client, query);
     }
 
-    private void delete(HttpExchange exchange, Client client, int page, int pageSize)
+    private void delete(HttpExchange exchange, Client client, ClientListQuery query)
             throws IOException {
         ClientFormInput input = ClientFormInput.read(exchange);
         if (input.error() != null) {
@@ -43,7 +43,7 @@ final class ClientDeleteController {
             return;
         }
         if (!"yes".equals(input.fields().get("confirm"))) {
-            showConfirmation(exchange, client, page, 400, "Подтвердите удаление клиента.");
+            showConfirmation(exchange, client, query, 400, "Подтвердите удаление клиента.");
             return;
         }
 
@@ -52,30 +52,28 @@ final class ClientDeleteController {
             deleted = repository.deleteAndSave(client.getClientId());
         } catch (IOException e) {
             System.err.println("Ошибка записи клиентов: " + e.getMessage());
-            showConfirmation(exchange, client, page, 500, "Не удалось удалить клиента из файла.");
+            showConfirmation(exchange, client, query, 500, "Не удалось удалить клиента из файла.");
             return;
         }
         if (!deleted) {
             HtmlResponse.send(exchange, 404, ClientHtmlView.message("Клиент не найден"));
             return;
         }
-        int lastPage =
-                Math.max(1, (int) ((repository.getCount() + (long) pageSize - 1) / pageSize));
-        HtmlResponse.redirect(exchange, "/?page=" + Math.min(page, lastPage));
+        HtmlResponse.redirect(exchange, query.returnToList(repository));
     }
 
     private static void showConfirmation(
-            HttpExchange exchange, Client client, int page, int status, String error)
+            HttpExchange exchange, Client client, ClientListQuery query, int status, String error)
             throws IOException {
         String fullName =
                 Stream.of(client.getLastName(), client.getFirstName(), client.getMiddleName())
                         .filter(Objects::nonNull)
                         .collect(Collectors.joining(" "));
-        String action = exchange.getRequestURI().getPath() + "?page=" + page;
+        String action = query.href(exchange.getRequestURI().getPath());
         HtmlResponse.send(
                 exchange,
                 status,
                 ClientDeleteView.confirm(
-                        action, "/?page=" + page, client.getClientId(), fullName, error));
+                        action, query.href("/"), client.getClientId(), fullName, error));
     }
 }

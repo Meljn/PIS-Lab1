@@ -17,7 +17,7 @@ final class ClientEditController {
         this.repository = repository;
     }
 
-    void handle(HttpExchange exchange, long id, int page) throws IOException {
+    void handle(HttpExchange exchange, long id, ClientListQuery query) throws IOException {
         String method = exchange.getRequestMethod();
         if (!method.equals("GET") && !method.equals("POST")) {
             exchange.getResponseHeaders().set("Allow", "GET, POST");
@@ -35,20 +35,21 @@ final class ClientEditController {
         required.remove("middleName");
 
         if (method.equals("GET")) {
-            showForm(exchange, page, 200, original, required, null);
+            showForm(exchange, query, 200, original, required, null);
             return;
         }
-        save(exchange, client, page, required);
+        save(exchange, client, query, required);
     }
 
-    private void save(HttpExchange exchange, Client client, int page, Set<String> required)
+    private void save(
+            HttpExchange exchange, Client client, ClientListQuery query, Set<String> required)
             throws IOException {
         ClientFormInput input = ClientFormInput.read(exchange);
         if (input.error() != null) {
             if (input.status() == 403 || input.status() == 415) {
                 HtmlResponse.send(exchange, input.status(), ClientHtmlView.message(input.error()));
             } else {
-                showForm(exchange, page, input.status(), input.fields(), required, input.error());
+                showForm(exchange, query, input.status(), input.fields(), required, input.error());
             }
             return;
         }
@@ -57,7 +58,7 @@ final class ClientEditController {
         try {
             applyFields(client, fields);
         } catch (IllegalArgumentException e) {
-            showForm(exchange, page, 422, fields, required, e.getMessage());
+            showForm(exchange, query, 422, fields, required, e.getMessage());
             return;
         }
 
@@ -70,14 +71,14 @@ final class ClientEditController {
             System.err.println("Ошибка записи клиентов: " + e.getMessage());
             showForm(
                     exchange,
-                    page,
+                    query,
                     500,
                     fields,
                     required,
                     "Не удалось сохранить изменения в файл.");
             return;
         }
-        HtmlResponse.redirect(exchange, "/?page=" + page);
+        HtmlResponse.redirect(exchange, query.returnToList(repository));
     }
 
     private static void applyFields(Client client, Map<String, String> fields) {
@@ -113,20 +114,20 @@ final class ClientEditController {
 
     private static void showForm(
             HttpExchange exchange,
-            int page,
+            ClientListQuery query,
             int status,
             Map<String, String> fields,
             Set<String> required,
             String error)
             throws IOException {
-        String action = exchange.getRequestURI().getPath() + "?page=" + page;
+        String action = query.href(exchange.getRequestURI().getPath());
         HtmlResponse.send(
                 exchange,
                 status,
                 ClientFormView.form(
                         "Редактирование клиента",
                         action,
-                        "/?page=" + page,
+                        query.href("/"),
                         fields,
                         required,
                         error));
