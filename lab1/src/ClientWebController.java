@@ -12,14 +12,17 @@ final class ClientWebController implements HttpHandler {
     private final ClientRepository repository;
     private final ClientCreateController createController;
     private final ClientEditController editController;
+    private final ClientDeleteController deleteController;
 
     ClientWebController(
             ClientRepository repository,
             ClientCreateController createController,
-            ClientEditController editController) {
+            ClientEditController editController,
+            ClientDeleteController deleteController) {
         this.repository = repository;
         this.createController = createController;
         this.editController = editController;
+        this.deleteController = deleteController;
     }
 
     @Override
@@ -35,13 +38,9 @@ final class ClientWebController implements HttpHandler {
             }
             if (path.startsWith(DETAILS_PREFIX)) {
                 String clientPath = path.substring(DETAILS_PREFIX.length());
-                if (clientPath.endsWith(ClientEditController.PATH_SUFFIX)) {
-                    openEdit(
-                            exchange,
-                            clientPath.substring(
-                                    0,
-                                    clientPath.length()
-                                            - ClientEditController.PATH_SUFFIX.length()));
+                if (clientPath.endsWith(ClientEditController.PATH_SUFFIX)
+                        || clientPath.endsWith(ClientDeleteController.PATH_SUFFIX)) {
+                    openClientAction(exchange, clientPath);
                     return;
                 }
             }
@@ -79,13 +78,18 @@ final class ClientWebController implements HttpHandler {
             String href = client.getClientId() > 0 ? DETAILS_PREFIX + client.getClientId() : null;
             String editLink =
                     href == null ? null : href + ClientEditController.PATH_SUFFIX + "?page=" + page;
+            String deleteLink =
+                    href == null
+                            ? null
+                            : href + ClientDeleteController.PATH_SUFFIX + "?page=" + page;
             rows.add(
                     new ClientHtmlView.Row(
                             client.getLastName(),
                             client.getInitials(),
                             client.getPhone(),
                             href,
-                            editLink));
+                            editLink,
+                            deleteLink));
         }
         String previous = page > 1 ? "/?page=" + (page - 1) : null;
         String next = page < pages ? "/?page=" + (page + 1) : null;
@@ -108,16 +112,22 @@ final class ClientWebController implements HttpHandler {
         new ClientDetailsController(exchange).open(new ObservableClientDetails(repository), id);
     }
 
-    private void openEdit(HttpExchange exchange, String pathId) throws IOException {
+    private void openClientAction(HttpExchange exchange, String clientPath) throws IOException {
+        int separator = clientPath.lastIndexOf('/');
         long id;
         try {
-            id = Long.parseLong(pathId);
+            id = Long.parseLong(clientPath.substring(0, separator));
         } catch (NumberFormatException e) {
             HtmlResponse.send(exchange, 404, ClientHtmlView.message("Клиент не найден"));
             return;
         }
         int page = readRequestedPage(exchange);
-        if (page > 0) {
+        if (page == 0) {
+            return;
+        }
+        if (clientPath.endsWith(ClientDeleteController.PATH_SUFFIX)) {
+            deleteController.handle(exchange, id, page, PAGE_SIZE);
+        } else {
             editController.handle(exchange, id, page);
         }
     }

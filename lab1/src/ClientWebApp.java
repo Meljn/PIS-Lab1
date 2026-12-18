@@ -17,7 +17,8 @@ final class ClientWebApp {
                 new ClientWebController(
                         repository,
                         new ClientCreateController(repository),
-                        new ClientEditController(repository)));
+                        new ClientEditController(repository),
+                        new ClientDeleteController(repository)));
         server.start();
         System.out.println("Открой http://127.0.0.1:" + server.getAddress().getPort() + "/");
     }

@@ -1,15 +1,5 @@
 [
   {
-    "clientId": 3,
-    "lastName": "Сидоров",
-    "firstName": "Сергей",
-    "middleName": "Сергеевич",
-    "phone": "+79991111111",
-    "country": "Россия",
-    "city": "Москв",
-    "address": "ул. Лесная, д. 1"
-  },
-  {
     "clientId": 2,
     "lastName": "Смирнова",
     "firstName": "Анна",

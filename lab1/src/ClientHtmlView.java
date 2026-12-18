@@ -1,7 +1,13 @@
 import java.util.List;
 
 final class ClientHtmlView {
-    record Row(String lastName, String initials, String phone, String href, String editLink) {}
+    record Row(
+            String lastName,
+            String initials,
+            String phone,
+            String href,
+            String editLink,
+            String deleteLink) {}
 
     record Field(String label, String value) {}
 
@@ -55,6 +61,11 @@ final class ClientHtmlView {
                   cursor: pointer;
                 }
                 .button:hover { background: #003e39; color: #fff; }
+                .button-danger { background: #9c2a2a; border-color: #9c2a2a; }
+                .button-danger:hover { background: #7d1e1e; }
+                .delete-link { color: #9c2a2a; }
+                .delete-link:hover { color: #7d1e1e; }
+                .row-actions { display: flex; flex-wrap: wrap; gap: 8px 14px; }
                 dialog {
                   padding: 0;
                   width: min(690px, calc(100%% - 24px));
@@ -79,6 +90,8 @@ final class ClientHtmlView {
                   height: min(650px, calc(100dvh - 70px));
                   border: 0;
                 }
+                .confirm-dialog { width: min(560px, calc(100%% - 24px)); }
+                .confirm-dialog iframe { height: min(365px, calc(100dvh - 70px)); }
                 .client-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 20px; }
                 .form-field { display: grid; gap: 6px; font-weight: 550; }
                 .form-field input {
@@ -91,6 +104,8 @@ final class ClientHtmlView {
                   font: inherit;
                 }
                 .form-actions { display: flex; align-items: center; gap: 16px; grid-column: 1 / -1; }
+                .delete-form { padding: 20px; }
+                .delete-form .form-actions { margin-top: 20px; }
                 .form-error { padding: 12px 16px; color: #852924; background: #fbecea; margin-bottom: 16px; }
                 .optional { color: #465e6e; font-weight: 400; }
                 nav { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 20px; }
@@ -125,9 +140,12 @@ final class ClientHtmlView {
             <script>
               const dialog = document.getElementById('client-dialog');
               const frame = dialog.querySelector('iframe');
+              let returnUrl = null;
               document.querySelectorAll('a[data-client-form]').forEach(link => {
                 link.addEventListener('click', event => {
                   event.preventDefault();
+                  returnUrl = null;
+                  dialog.classList.toggle('confirm-dialog', link.hasAttribute('data-confirm'));
                   dialog.setAttribute('aria-label', link.dataset.clientForm);
                   frame.title = link.dataset.clientForm;
                   frame.src = link.href;
@@ -136,10 +154,17 @@ final class ClientHtmlView {
               });
               frame.addEventListener('load', () => {
                 if (dialog.open && frame.contentWindow.location.pathname === '/') {
+                  returnUrl = frame.contentWindow.location.href;
                   dialog.close();
                 }
               });
-              dialog.addEventListener('close', () => window.location.reload());
+              dialog.addEventListener('close', () => {
+                if (returnUrl === null) {
+                  window.location.reload();
+                } else {
+                  window.location.replace(returnUrl);
+                }
+              });
             </script>
             """;
 
@@ -186,13 +211,19 @@ final class ClientHtmlView {
                         .append(text(row.initials()))
                         .append("</td><td class=\"phone\">")
                         .append(text(row.phone()))
-                        .append("</td><td>");
+                        .append("</td><td><div class=\"row-actions\">");
                 if (row.editLink() != null) {
                     body.append("<a data-client-form=\"Редактирование клиента\" href=\"")
                             .append(escape(row.editLink()))
                             .append("\">Редактировать</a>");
                 }
-                body.append("</td></tr>");
+                if (row.deleteLink() != null) {
+                    body.append(
+                                    "<a class=\"delete-link\" data-client-form=\"Удаление клиента\" data-confirm href=\"")
+                            .append(escape(row.deleteLink()))
+                            .append("\">Удалить</a>");
+                }
+                body.append("</div></td></tr>");
             }
             body.append("</tbody></table>");
         }
