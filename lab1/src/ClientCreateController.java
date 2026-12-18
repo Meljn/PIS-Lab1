@@ -2,9 +2,12 @@ import com.sun.net.httpserver.HttpExchange;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.Set;
 
 final class ClientCreateController {
     static final String PATH = "/clients/new";
+    private static final Set<String> REQUIRED_FIELDS =
+            Set.of("lastName", "firstName", "phone", "country", "city", "address");
     private final ClientFileRepository repository;
 
     ClientCreateController(ClientFileRepository repository) {
@@ -75,6 +78,12 @@ final class ClientCreateController {
         HtmlResponse.send(
                 exchange,
                 status,
-                ClientCreateView.form(PATH + "?page=" + page, listLink(page), fields, error));
+                ClientFormView.form(
+                        "Новый клиент",
+                        PATH + "?page=" + page,
+                        listLink(page),
+                        fields,
+                        REQUIRED_FIELDS,
+                        error));
     }
 }

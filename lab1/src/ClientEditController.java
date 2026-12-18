@@ -123,6 +123,12 @@ final class ClientEditController {
         HtmlResponse.send(
                 exchange,
                 status,
-                ClientEditView.form(action, "/?page=" + page, fields, required, error));
+                ClientFormView.form(
+                        "Редактирование клиента",
+                        action,
+                        "/?page=" + page,
+                        fields,
+                        required,
+                        error));
     }
 }
