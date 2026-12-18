@@ -11,10 +11,15 @@ final class ClientWebController implements HttpHandler {
 
     private final ClientRepository repository;
     private final ClientCreateController createController;
+    private final ClientEditController editController;
 
-    ClientWebController(ClientRepository repository, ClientCreateController createController) {
+    ClientWebController(
+            ClientRepository repository,
+            ClientCreateController createController,
+            ClientEditController editController) {
         this.repository = repository;
         this.createController = createController;
+        this.editController = editController;
     }
 
     @Override
@@ -27,6 +32,18 @@ final class ClientWebController implements HttpHandler {
                     createController.handle(exchange, page);
                 }
                 return;
+            }
+            if (path.startsWith(DETAILS_PREFIX)) {
+                String clientPath = path.substring(DETAILS_PREFIX.length());
+                if (clientPath.endsWith(ClientEditController.PATH_SUFFIX)) {
+                    openEdit(
+                            exchange,
+                            clientPath.substring(
+                                    0,
+                                    clientPath.length()
+                                            - ClientEditController.PATH_SUFFIX.length()));
+                    return;
+                }
             }
             if (!exchange.getRequestMethod().equals("GET")) {
                 exchange.getResponseHeaders().set("Allow", "GET");
@@ -60,9 +77,15 @@ final class ClientWebController implements HttpHandler {
         List<ClientHtmlView.Row> rows = new ArrayList<>();
         for (ClientShort client : repository.getKNShortList(page, PAGE_SIZE)) {
             String href = client.getClientId() > 0 ? DETAILS_PREFIX + client.getClientId() : null;
+            String editLink =
+                    href == null ? null : href + ClientEditController.PATH_SUFFIX + "?page=" + page;
             rows.add(
                     new ClientHtmlView.Row(
-                            client.getLastName(), client.getInitials(), client.getPhone(), href));
+                            client.getLastName(),
+                            client.getInitials(),
+                            client.getPhone(),
+                            href,
+                            editLink));
         }
         String previous = page > 1 ? "/?page=" + (page - 1) : null;
         String next = page < pages ? "/?page=" + (page + 1) : null;
@@ -83,6 +106,20 @@ final class ClientWebController implements HttpHandler {
         }
 
         new ClientDetailsController(exchange).open(new ObservableClientDetails(repository), id);
+    }
+
+    private void openEdit(HttpExchange exchange, String pathId) throws IOException {
+        long id;
+        try {
+            id = Long.parseLong(pathId);
+        } catch (NumberFormatException e) {
+            HtmlResponse.send(exchange, 404, ClientHtmlView.message("Клиент не найден"));
+            return;
+        }
+        int page = readRequestedPage(exchange);
+        if (page > 0) {
+            editController.handle(exchange, id, page);
+        }
     }
 
     private static int readRequestedPage(HttpExchange exchange) throws IOException {

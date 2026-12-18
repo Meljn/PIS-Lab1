@@ -1,15 +1,10 @@
 import com.sun.net.httpserver.HttpExchange;
 
 import java.io.IOException;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.Map;
 
 final class ClientCreateController {
     static final String PATH = "/clients/new";
-    private static final int MAX_FORM_BYTES = 16_384;
-
     private final ClientFileRepository repository;
 
     ClientCreateController(ClientFileRepository repository) {
@@ -28,34 +23,17 @@ final class ClientCreateController {
     }
 
     private void save(HttpExchange exchange, int page) throws IOException {
-        if ("cross-site".equals(exchange.getRequestHeaders().getFirst("Sec-Fetch-Site"))) {
-            HtmlResponse.send(
-                    exchange, 403, ClientHtmlView.message("Откройте форму со страницы клиентов"));
-            return;
-        }
-        String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
-        if (contentType == null
-                || !contentType
-                        .split(";", 2)[0]
-                        .strip()
-                        .equalsIgnoreCase("application/x-www-form-urlencoded")) {
-            HtmlResponse.send(exchange, 415, ClientHtmlView.message("Ожидались данные формы"));
-            return;
-        }
-        byte[] body = exchange.getRequestBody().readNBytes(MAX_FORM_BYTES + 1);
-        if (body.length > MAX_FORM_BYTES) {
-            showForm(exchange, page, 413, Map.of(), "Данные формы слишком длинные.");
+        ClientFormInput input = ClientFormInput.read(exchange);
+        if (input.error() != null) {
+            if (input.status() == 403 || input.status() == 415) {
+                HtmlResponse.send(exchange, input.status(), ClientHtmlView.message(input.error()));
+            } else {
+                showForm(exchange, page, input.status(), input.fields(), input.error());
+            }
             return;
         }
 
-        Map<String, String> fields;
-        try {
-            fields = decodeForm(new String(body, StandardCharsets.UTF_8));
-        } catch (IllegalArgumentException e) {
-            showForm(exchange, page, 400, Map.of(), "Не удалось прочитать данные формы.");
-            return;
-        }
-
+        Map<String, String> fields = input.fields();
         String middleName = fields.getOrDefault("middleName", "");
         Client client;
         try {
@@ -84,22 +62,7 @@ final class ClientCreateController {
             return;
         }
 
-        exchange.getResponseHeaders().set("Location", listLink(page));
-        exchange.getResponseHeaders().set("Cache-Control", "no-store");
-        exchange.sendResponseHeaders(303, -1);
-    }
-
-    private static Map<String, String> decodeForm(String body) {
-        Map<String, String> fields = new HashMap<>();
-        for (String part : body.split("&")) {
-            String[] pair = part.split("=", 2);
-            if (pair.length == 2) {
-                fields.put(
-                        URLDecoder.decode(pair[0], StandardCharsets.UTF_8),
-                        URLDecoder.decode(pair[1], StandardCharsets.UTF_8).strip());
-            }
-        }
-        return fields;
+        HtmlResponse.redirect(exchange, listLink(page));
     }
 
     private static String listLink(int page) {

@@ -1,0 +1,128 @@
+import com.sun.net.httpserver.HttpExchange;
+
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Consumer;
+
+final class ClientEditController {
+    static final String PATH_SUFFIX = "/edit";
+
+    private final ClientFileRepository repository;
+
+    ClientEditController(ClientFileRepository repository) {
+        this.repository = repository;
+    }
+
+    void handle(HttpExchange exchange, long id, int page) throws IOException {
+        String method = exchange.getRequestMethod();
+        if (!method.equals("GET") && !method.equals("POST")) {
+            exchange.getResponseHeaders().set("Allow", "GET, POST");
+            HtmlResponse.send(exchange, 405, ClientHtmlView.message("Метод не поддерживается"));
+            return;
+        }
+
+        Client client = repository.getById(id);
+        if (client == null) {
+            HtmlResponse.send(exchange, 404, ClientHtmlView.message("Клиент не найден"));
+            return;
+        }
+        Map<String, String> original = valuesOf(client);
+        Set<String> required = new HashSet<>(original.keySet());
+        required.remove("middleName");
+
+        if (method.equals("GET")) {
+            showForm(exchange, page, 200, original, required, null);
+            return;
+        }
+        save(exchange, client, page, required);
+    }
+
+    private void save(HttpExchange exchange, Client client, int page, Set<String> required)
+            throws IOException {
+        ClientFormInput input = ClientFormInput.read(exchange);
+        if (input.error() != null) {
+            if (input.status() == 403 || input.status() == 415) {
+                HtmlResponse.send(exchange, input.status(), ClientHtmlView.message(input.error()));
+            } else {
+                showForm(exchange, page, input.status(), input.fields(), required, input.error());
+            }
+            return;
+        }
+
+        Map<String, String> fields = input.fields();
+        try {
+            applyFields(client, fields);
+        } catch (IllegalArgumentException e) {
+            showForm(exchange, page, 422, fields, required, e.getMessage());
+            return;
+        }
+
+        try {
+            if (!repository.replaceAndSave(client.getClientId(), client)) {
+                HtmlResponse.send(exchange, 404, ClientHtmlView.message("Клиент не найден"));
+                return;
+            }
+        } catch (IOException e) {
+            System.err.println("Ошибка записи клиентов: " + e.getMessage());
+            showForm(
+                    exchange,
+                    page,
+                    500,
+                    fields,
+                    required,
+                    "Не удалось сохранить изменения в файл.");
+            return;
+        }
+        HtmlResponse.redirect(exchange, "/?page=" + page);
+    }
+
+    private static void applyFields(Client client, Map<String, String> fields) {
+        applyField(fields.get("lastName"), client.getLastName(), client::setLastName);
+        applyField(fields.get("firstName"), client.getFirstName(), client::setFirstName);
+        String middleName = fields.getOrDefault("middleName", "");
+        client.setMiddleName(middleName.isEmpty() ? null : middleName);
+        applyField(fields.get("phone"), client.getPhone(), client::setPhone);
+        applyField(fields.get("country"), client.getCountry(), client::setCountry);
+        applyField(fields.get("city"), client.getCity(), client::setCity);
+        applyField(fields.get("address"), client.getAddress(), client::setAddress);
+    }
+
+    private static void applyField(String value, String original, Consumer<String> setter) {
+        // Пустое поле из старой записи можно оставить пустым.
+        if (original != null || (value != null && !value.isEmpty())) {
+            setter.accept(value);
+        }
+    }
+
+    private static Map<String, String> valuesOf(Client client) {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("lastName", client.getLastName());
+        fields.put("firstName", client.getFirstName());
+        fields.put("middleName", client.getMiddleName());
+        fields.put("phone", client.getPhone());
+        fields.put("country", client.getCountry());
+        fields.put("city", client.getCity());
+        fields.put("address", client.getAddress());
+        fields.values().removeIf(Objects::isNull);
+        return fields;
+    }
+
+    private static void showForm(
+            HttpExchange exchange,
+            int page,
+            int status,
+            Map<String, String> fields,
+            Set<String> required,
+            String error)
+            throws IOException {
+        String action = exchange.getRequestURI().getPath() + "?page=" + page;
+        HtmlResponse.send(
+                exchange,
+                status,
+                ClientEditView.form(action, "/?page=" + page, fields, required, error));
+    }
+}

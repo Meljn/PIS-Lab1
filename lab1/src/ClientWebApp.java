@@ -13,7 +13,11 @@ final class ClientWebApp {
                         Path.of("data", "clients.json"), new ClientJsonSerializer());
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
         server.createContext(
-                "/", new ClientWebController(repository, new ClientCreateController(repository)));
+                "/",
+                new ClientWebController(
+                        repository,
+                        new ClientCreateController(repository),
+                        new ClientEditController(repository)));
         server.start();
         System.out.println("Открой http://127.0.0.1:" + server.getAddress().getPort() + "/");
     }

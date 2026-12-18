@@ -1,7 +1,7 @@
 import java.util.List;
 
 final class ClientHtmlView {
-    record Row(String lastName, String initials, String phone, String href) {}
+    record Row(String lastName, String initials, String phone, String href, String editLink) {}
 
     record Field(String label, String value) {}
 
@@ -116,20 +116,23 @@ final class ClientHtmlView {
             </html>
             """;
 
-    private static final String CREATE_DIALOG =
+    private static final String CLIENT_DIALOG =
             """
-            <dialog id="create-client" aria-label="Добавление клиента">
+            <dialog id="client-dialog" aria-label="Форма клиента">
               <form method="dialog"><button class="close">Закрыть</button></form>
-              <iframe title="Форма добавления клиента"></iframe>
+              <iframe title="Форма клиента"></iframe>
             </dialog>
             <script>
-              const addClient = document.getElementById('add-client');
-              const dialog = document.getElementById('create-client');
+              const dialog = document.getElementById('client-dialog');
               const frame = dialog.querySelector('iframe');
-              addClient.addEventListener('click', event => {
-                event.preventDefault();
-                frame.src = addClient.href;
-                dialog.showModal();
+              document.querySelectorAll('a[data-client-form]').forEach(link => {
+                link.addEventListener('click', event => {
+                  event.preventDefault();
+                  dialog.setAttribute('aria-label', link.dataset.clientForm);
+                  frame.title = link.dataset.clientForm;
+                  frame.src = link.href;
+                  dialog.showModal();
+                });
               });
               frame.addEventListener('load', () => {
                 if (dialog.open && frame.contentWindow.location.pathname === '/') {
@@ -156,14 +159,15 @@ final class ClientHtmlView {
                         .append(count)
                         .append("</p></div><a id=\"add-client\" class=\"button\" href=\"")
                         .append(escape(addLink))
-                        .append("\">Добавить клиента</a></header><div class=\"panel\">");
+                        .append(
+                                "\" data-client-form=\"Добавление клиента\">Добавить клиента</a></header><div class=\"panel\">");
         if (rows.isEmpty()) {
             body.append("<p class=\"empty\">Список клиентов пуст.</p>");
         } else {
             body.append(
                     """
                     <table>
-                    <thead><tr><th scope="col">Фамилия</th><th scope="col">Инициалы</th><th scope="col">Телефон</th></tr></thead>
+                    <thead><tr><th scope="col">Фамилия</th><th scope="col">Инициалы</th><th scope="col">Телефон</th><th scope="col">Действия</th></tr></thead>
                     <tbody>
                     """);
             for (Row row : rows) {
@@ -182,7 +186,13 @@ final class ClientHtmlView {
                         .append(text(row.initials()))
                         .append("</td><td class=\"phone\">")
                         .append(text(row.phone()))
-                        .append("</td></tr>");
+                        .append("</td><td>");
+                if (row.editLink() != null) {
+                    body.append("<a data-client-form=\"Редактирование клиента\" href=\"")
+                            .append(escape(row.editLink()))
+                            .append("\">Редактировать</a>");
+                }
+                body.append("</td></tr>");
             }
             body.append("</tbody></table>");
         }
@@ -190,7 +200,7 @@ final class ClientHtmlView {
         appendLink(body, previous, "Назад");
         body.append("<span>Страница ").append(page).append(" из ").append(pages).append("</span>");
         appendLink(body, next, "Дальше");
-        body.append("</nav>").append(CREATE_DIALOG);
+        body.append("</nav>").append(CLIENT_DIALOG);
         return document("Клиенты", body.toString());
     }
 

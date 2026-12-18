@@ -132,6 +132,18 @@ public class ClientFileRepository implements ClientRepository {
         return true;
     }
 
+    boolean replaceAndSave(long id, Client replacement) throws IOException {
+        int index = findIndexById(id);
+        if (index < 0) {
+            return false;
+        }
+        List<Client> updated = new ArrayList<>(clients);
+        updated.set(index, copyWithId(replacement, id));
+        writeClients(updated);
+        clients = updated;
+        return true;
+    }
+
     @Override
     public boolean deleteById(long id) {
         int index = findIndexById(id);
