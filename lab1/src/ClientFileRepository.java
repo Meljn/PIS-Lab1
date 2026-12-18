@@ -39,8 +39,12 @@ public class ClientFileRepository implements ClientRepository {
 
     // Сначала записываем весь список во временный файл, затем заменяем исходный.
     public void writeAll() throws IOException {
+        writeClients(clients);
+    }
+
+    private void writeClients(List<Client> source) throws IOException {
         List<Map<String, Object>> rows =
-                clients.stream().map(ClientFileRepository::writeClient).toList();
+                source.stream().map(ClientFileRepository::writeClient).toList();
         Path directory = Files.createDirectories(file.getParent());
         Path temporaryFile = Files.createTempFile(directory, "clients-", ".tmp");
         try {
@@ -99,9 +103,21 @@ public class ClientFileRepository implements ClientRepository {
 
     @Override
     public long add(Client client) {
-        long maxId = clients.stream().mapToLong(Client::getClientId).max().orElse(0);
+        return appendClient(clients, client);
+    }
+
+    long addAndSave(Client client) throws IOException {
+        List<Client> updated = new ArrayList<>(clients);
+        long newId = appendClient(updated, client);
+        writeClients(updated);
+        clients = updated;
+        return newId;
+    }
+
+    private static long appendClient(List<Client> target, Client client) {
+        long maxId = target.stream().mapToLong(Client::getClientId).max().orElse(0);
         long newId = Math.incrementExact(maxId);
-        clients.add(copyWithId(client, newId));
+        target.add(copyWithId(client, newId));
         return newId;
     }
 

@@ -10,21 +10,30 @@ final class ClientWebController implements HttpHandler {
     private static final int PAGE_SIZE = 10;
 
     private final ClientRepository repository;
+    private final ClientCreateController createController;
 
-    ClientWebController(ClientRepository repository) {
+    ClientWebController(ClientRepository repository, ClientCreateController createController) {
         this.repository = repository;
+        this.createController = createController;
     }
 
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         try (exchange) {
+            String path = exchange.getRequestURI().getPath();
+            if (path.equals(ClientCreateController.PATH)) {
+                int page = readRequestedPage(exchange);
+                if (page > 0) {
+                    createController.handle(exchange, page);
+                }
+                return;
+            }
             if (!exchange.getRequestMethod().equals("GET")) {
                 exchange.getResponseHeaders().set("Allow", "GET");
                 HtmlResponse.send(exchange, 405, ClientHtmlView.message("Метод не поддерживается"));
                 return;
             }
 
-            String path = exchange.getRequestURI().getPath();
             if (path.equals("/")) {
                 showList(exchange);
             } else if (path.startsWith(DETAILS_PREFIX)) {
@@ -36,12 +45,8 @@ final class ClientWebController implements HttpHandler {
     }
 
     private void showList(HttpExchange exchange) throws IOException {
-        int page;
-        try {
-            page = readPage(exchange.getRequestURI().getRawQuery());
-        } catch (IllegalArgumentException e) {
-            HtmlResponse.send(
-                    exchange, 400, ClientHtmlView.message("Укажите положительный номер страницы"));
+        int page = readRequestedPage(exchange);
+        if (page == 0) {
             return;
         }
 
@@ -61,8 +66,11 @@ final class ClientWebController implements HttpHandler {
         }
         String previous = page > 1 ? "/?page=" + (page - 1) : null;
         String next = page < pages ? "/?page=" + (page + 1) : null;
+        String addLink = ClientCreateController.PATH + "?page=" + page;
         HtmlResponse.send(
-                exchange, 200, ClientHtmlView.list(rows, count, page, pages, previous, next));
+                exchange,
+                200,
+                ClientHtmlView.list(rows, count, page, pages, previous, next, addLink));
     }
 
     private void openDetails(HttpExchange exchange, String pathId) throws IOException {
@@ -75,6 +83,16 @@ final class ClientWebController implements HttpHandler {
         }
 
         new ClientDetailsController(exchange).open(new ObservableClientDetails(repository), id);
+    }
+
+    private static int readRequestedPage(HttpExchange exchange) throws IOException {
+        try {
+            return readPage(exchange.getRequestURI().getRawQuery());
+        } catch (IllegalArgumentException e) {
+            HtmlResponse.send(
+                    exchange, 400, ClientHtmlView.message("Укажите положительный номер страницы"));
+            return 0;
+        }
     }
 
     private static int readPage(String query) {

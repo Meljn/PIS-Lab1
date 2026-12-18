@@ -41,6 +41,58 @@ final class ClientHtmlView {
                 td { border-top: 1px solid #e6ecee; }
                 td.phone { white-space: nowrap; font-variant-numeric: tabular-nums; }
                 .empty { padding: 20px; }
+                .list-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+                .button {
+                  display: inline-block;
+                  padding: 10px 16px;
+                  border: 1px solid #075e57;
+                  border-radius: 8px;
+                  background: #075e57;
+                  color: #fff;
+                  font: inherit;
+                  font-weight: 650;
+                  text-decoration: none;
+                  cursor: pointer;
+                }
+                .button:hover { background: #003e39; color: #fff; }
+                dialog {
+                  padding: 0;
+                  width: min(690px, calc(100%% - 24px));
+                  max-height: calc(100dvh - 24px);
+                  border: 1px solid #dae3e7;
+                  border-radius: 12px;
+                  box-shadow: 0 16px 48px #192b3a26;
+                }
+                dialog::backdrop { background: #192b3a66; }
+                dialog > form { display: flex; justify-content: flex-end; padding: 8px 12px; }
+                .close {
+                  border: 0;
+                  background: transparent;
+                  padding: 4px 10px;
+                  cursor: pointer;
+                  color: #465e6e;
+                  font: inherit;
+                }
+                dialog iframe {
+                  display: block;
+                  width: 100%%;
+                  height: min(650px, calc(100dvh - 70px));
+                  border: 0;
+                }
+                .client-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 20px; }
+                .form-field { display: grid; gap: 6px; font-weight: 550; }
+                .form-field input {
+                  min-width: 0;
+                  padding: 9px 10px;
+                  border: 1px solid #abbfc7;
+                  border-radius: 6px;
+                  color: #192b3a;
+                  background: #fff;
+                  font: inherit;
+                }
+                .form-actions { display: flex; align-items: center; gap: 16px; grid-column: 1 / -1; }
+                .form-error { padding: 12px 16px; color: #852924; background: #fbecea; margin-bottom: 16px; }
+                .optional { color: #465e6e; font-weight: 400; }
                 nav { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 20px; }
                 .back { display: inline-block; margin-bottom: 16px; }
                 dl {
@@ -56,6 +108,7 @@ final class ClientHtmlView {
                   main { padding: 28px 14px; }
                   th, td { padding: 12px 9px; }
                   dl { gap: 12px; padding: 16px; }
+                  .client-form { grid-template-columns: 1fr; padding: 16px; }
                 }
               </style>
             </head>
@@ -63,14 +116,47 @@ final class ClientHtmlView {
             </html>
             """;
 
+    private static final String CREATE_DIALOG =
+            """
+            <dialog id="create-client" aria-label="Добавление клиента">
+              <form method="dialog"><button class="close">Закрыть</button></form>
+              <iframe title="Форма добавления клиента"></iframe>
+            </dialog>
+            <script>
+              const addClient = document.getElementById('add-client');
+              const dialog = document.getElementById('create-client');
+              const frame = dialog.querySelector('iframe');
+              addClient.addEventListener('click', event => {
+                event.preventDefault();
+                frame.src = addClient.href;
+                dialog.showModal();
+              });
+              frame.addEventListener('load', () => {
+                if (dialog.open && frame.contentWindow.location.pathname === '/') {
+                  dialog.close();
+                }
+              });
+              dialog.addEventListener('close', () => window.location.reload());
+            </script>
+            """;
+
     private ClientHtmlView() {}
 
     static String list(
-            List<Row> rows, int count, int page, int pages, String previous, String next) {
+            List<Row> rows,
+            int count,
+            int page,
+            int pages,
+            String previous,
+            String next,
+            String addLink) {
         StringBuilder body =
-                new StringBuilder("<header><h1>Клиенты</h1><p>Всего записей: ")
+                new StringBuilder(
+                                "<header class=\"list-header\"><div><h1>Клиенты</h1><p>Всего записей: ")
                         .append(count)
-                        .append("</p></header><div class=\"panel\">");
+                        .append("</p></div><a id=\"add-client\" class=\"button\" href=\"")
+                        .append(escape(addLink))
+                        .append("\">Добавить клиента</a></header><div class=\"panel\">");
         if (rows.isEmpty()) {
             body.append("<p class=\"empty\">Список клиентов пуст.</p>");
         } else {
@@ -104,8 +190,8 @@ final class ClientHtmlView {
         appendLink(body, previous, "Назад");
         body.append("<span>Страница ").append(page).append(" из ").append(pages).append("</span>");
         appendLink(body, next, "Дальше");
-        body.append("</nav>");
-        return DOCUMENT.formatted("Клиенты", body);
+        body.append("</nav>").append(CREATE_DIALOG);
+        return document("Клиенты", body.toString());
     }
 
     static String details(List<Field> fields) {
@@ -124,13 +210,16 @@ final class ClientHtmlView {
                     .append("</dd>");
         }
         body.append("</dl>");
-        return DOCUMENT.formatted("Карточка клиента", body);
+        return document("Карточка клиента", body.toString());
     }
 
     static String message(String heading) {
         String title = escape(heading);
-        return DOCUMENT.formatted(
-                title, "<h1>" + title + "</h1><a href=\"/\">К списку клиентов</a>");
+        return document(heading, "<h1>" + title + "</h1><a href=\"/\">К списку клиентов</a>");
+    }
+
+    static String document(String title, String body) {
+        return DOCUMENT.formatted(escape(title), body);
     }
 
     private static void appendLink(StringBuilder body, String href, String label) {
@@ -147,7 +236,7 @@ final class ClientHtmlView {
         return value == null || value.isBlank() ? "—" : escape(value);
     }
 
-    private static String escape(String value) {
+    static String escape(String value) {
         return value.replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")

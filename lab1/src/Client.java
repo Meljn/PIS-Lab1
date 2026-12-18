@@ -39,6 +39,31 @@ public class Client {
             String city,
             String address) {
         validateClientId(clientId);
+        setDetails(lastName, firstName, middleName, phone, country, city, address);
+        this.clientId = clientId;
+    }
+
+    static Client createDraft(
+            String lastName,
+            String firstName,
+            String middleName,
+            String phone,
+            String country,
+            String city,
+            String address) {
+        Client client = new Client();
+        client.setDetails(lastName, firstName, middleName, phone, country, city, address);
+        return client;
+    }
+
+    private void setDetails(
+            String lastName,
+            String firstName,
+            String middleName,
+            String phone,
+            String country,
+            String city,
+            String address) {
         validateLastName(lastName);
         validateFirstName(firstName);
         validateMiddleName(middleName);
@@ -47,7 +72,6 @@ public class Client {
         validateCity(city);
         validateAddress(address);
 
-        this.clientId = clientId;
         this.lastName = lastName;
         this.firstName = firstName;
         this.middleName = middleName;
