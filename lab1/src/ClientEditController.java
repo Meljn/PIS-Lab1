@@ -11,23 +11,26 @@ import java.util.function.Consumer;
 final class ClientEditController {
     static final String PATH_SUFFIX = "/edit";
 
-    private final ClientFileRepository repository;
+    private final ClientStore repository;
+    private final boolean agency;
 
-    ClientEditController(ClientFileRepository repository) {
+    ClientEditController(ClientStore repository, boolean agency) {
         this.repository = repository;
+        this.agency = agency;
     }
 
     void handle(HttpExchange exchange, long id, ClientListQuery query) throws IOException {
         String method = exchange.getRequestMethod();
         if (!method.equals("GET") && !method.equals("POST")) {
             exchange.getResponseHeaders().set("Allow", "GET, POST");
-            HtmlResponse.send(exchange, 405, ClientHtmlView.message("Метод не поддерживается"));
+            HtmlResponse.send(
+                    exchange, 405, ClientHtmlView.message("Метод не поддерживается", agency));
             return;
         }
 
         Client client = repository.getById(id);
         if (client == null) {
-            HtmlResponse.send(exchange, 404, ClientHtmlView.message("Клиент не найден"));
+            HtmlResponse.send(exchange, 404, ClientHtmlView.message("Клиент не найден", agency));
             return;
         }
         Map<String, String> original = valuesOf(client);
@@ -44,10 +47,11 @@ final class ClientEditController {
     private void save(
             HttpExchange exchange, Client client, ClientListQuery query, Set<String> required)
             throws IOException {
-        ClientFormInput input = ClientFormInput.read(exchange);
+        FormInput input = FormInput.read(exchange);
         if (input.error() != null) {
             if (input.status() == 403 || input.status() == 415) {
-                HtmlResponse.send(exchange, input.status(), ClientHtmlView.message(input.error()));
+                HtmlResponse.send(
+                        exchange, input.status(), ClientHtmlView.message(input.error(), agency));
             } else {
                 showForm(exchange, query, input.status(), input.fields(), required, input.error());
             }
@@ -64,7 +68,8 @@ final class ClientEditController {
 
         try {
             if (!repository.replaceAndSave(client.getClientId(), client)) {
-                HtmlResponse.send(exchange, 404, ClientHtmlView.message("Клиент не найден"));
+                HtmlResponse.send(
+                        exchange, 404, ClientHtmlView.message("Клиент не найден", agency));
                 return;
             }
         } catch (IOException e) {
@@ -112,7 +117,7 @@ final class ClientEditController {
         return fields;
     }
 
-    private static void showForm(
+    private void showForm(
             HttpExchange exchange,
             ClientListQuery query,
             int status,
@@ -130,6 +135,7 @@ final class ClientEditController {
                         query.href("/"),
                         fields,
                         required,
-                        error));
+                        error,
+                        agency));
     }
 }

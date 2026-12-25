@@ -6,10 +6,12 @@ import java.util.List;
 final class ClientDetailsController implements ObservableClientDetails.Observer {
     private final HttpExchange exchange;
     private final String back;
+    private final ClientHtmlView view;
 
-    ClientDetailsController(HttpExchange exchange, String back) {
+    ClientDetailsController(HttpExchange exchange, String back, ClientHtmlView view) {
         this.exchange = exchange;
         this.back = back;
+        this.view = view;
     }
 
     void open(ObservableClientDetails source, long id) throws IOException {
@@ -24,7 +26,7 @@ final class ClientDetailsController implements ObservableClientDetails.Observer 
     @Override
     public void onClientRead(Client client) throws IOException {
         if (client == null) {
-            HtmlResponse.send(exchange, 404, ClientHtmlView.message("Клиент не найден"));
+            HtmlResponse.send(exchange, 404, view.message("Клиент не найден"));
             return;
         }
 
@@ -38,6 +40,6 @@ final class ClientDetailsController implements ObservableClientDetails.Observer 
                         new ClientHtmlView.Field("Страна", client.getCountry()),
                         new ClientHtmlView.Field("Город", client.getCity()),
                         new ClientHtmlView.Field("Адрес", client.getAddress()));
-        HtmlResponse.send(exchange, 200, ClientHtmlView.details(fields, back));
+        HtmlResponse.send(exchange, 200, view.details(fields, back));
     }
 }

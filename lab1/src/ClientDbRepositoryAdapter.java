@@ -2,7 +2,7 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Objects;
 
-public class ClientDbRepositoryAdapter implements ClientRepository {
+public class ClientDbRepositoryAdapter implements ClientStore {
     private final ClientDbRepository dbRepository;
 
     public ClientDbRepositoryAdapter(ClientDbRepository dbRepository) {
@@ -11,11 +11,16 @@ public class ClientDbRepositoryAdapter implements ClientRepository {
     }
 
     @Override
+    public ClientRepository select(String prefix, ClientSort sort) {
+        return new ClientDbRepositoryDecorator(this, prefix, sort);
+    }
+
+    @Override
     public Client getById(long id) {
         try {
             return dbRepository.getById(id);
         } catch (SQLException e) {
-            throw new IllegalStateException(
+            throw new RepositoryException(
                     "Не удалось получить клиента из PostgreSQL с ID " + id + ".", e);
         }
     }
@@ -30,7 +35,7 @@ public class ClientDbRepositoryAdapter implements ClientRepository {
         try {
             return dbRepository.getKNShortList(pageNumber, pageSize, lastNamePrefix, sort);
         } catch (SQLException e) {
-            throw new IllegalStateException(
+            throw new RepositoryException(
                     "Не удалось получить страницу клиентов из PostgreSQL.", e);
         }
     }
@@ -40,7 +45,7 @@ public class ClientDbRepositoryAdapter implements ClientRepository {
         try {
             return dbRepository.add(client);
         } catch (SQLException e) {
-            throw new IllegalStateException("Не удалось добавить клиента в PostgreSQL.", e);
+            throw new RepositoryException("Не удалось добавить клиента в PostgreSQL.", e);
         }
     }
 
@@ -49,7 +54,7 @@ public class ClientDbRepositoryAdapter implements ClientRepository {
         try {
             return dbRepository.replaceById(id, replacement);
         } catch (SQLException e) {
-            throw new IllegalStateException(
+            throw new RepositoryException(
                     "Не удалось заменить клиента в PostgreSQL с ID " + id + ".", e);
         }
     }
@@ -59,7 +64,7 @@ public class ClientDbRepositoryAdapter implements ClientRepository {
         try {
             return dbRepository.deleteById(id);
         } catch (SQLException e) {
-            throw new IllegalStateException(
+            throw new RepositoryException(
                     "Не удалось удалить клиента из PostgreSQL с ID " + id + ".", e);
         }
     }
@@ -73,7 +78,7 @@ public class ClientDbRepositoryAdapter implements ClientRepository {
         try {
             return dbRepository.getCount(lastNamePrefix);
         } catch (SQLException e) {
-            throw new IllegalStateException(
+            throw new RepositoryException(
                     "Не удалось получить количество клиентов из PostgreSQL.", e);
         }
     }

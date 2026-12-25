@@ -8,23 +8,26 @@ import java.util.stream.Stream;
 final class ClientDeleteController {
     static final String PATH_SUFFIX = "/delete";
 
-    private final ClientFileRepository repository;
+    private final ClientStore repository;
+    private final boolean agency;
 
-    ClientDeleteController(ClientFileRepository repository) {
+    ClientDeleteController(ClientStore repository, boolean agency) {
         this.repository = repository;
+        this.agency = agency;
     }
 
     void handle(HttpExchange exchange, long id, ClientListQuery query) throws IOException {
         String method = exchange.getRequestMethod();
         if (!method.equals("GET") && !method.equals("POST")) {
             exchange.getResponseHeaders().set("Allow", "GET, POST");
-            HtmlResponse.send(exchange, 405, ClientHtmlView.message("Метод не поддерживается"));
+            HtmlResponse.send(
+                    exchange, 405, ClientHtmlView.message("Метод не поддерживается", agency));
             return;
         }
 
         Client client = repository.getById(id);
         if (client == null) {
-            HtmlResponse.send(exchange, 404, ClientHtmlView.message("Клиент не найден"));
+            HtmlResponse.send(exchange, 404, ClientHtmlView.message("Клиент не найден", agency));
             return;
         }
 
@@ -37,9 +40,10 @@ final class ClientDeleteController {
 
     private void delete(HttpExchange exchange, Client client, ClientListQuery query)
             throws IOException {
-        ClientFormInput input = ClientFormInput.read(exchange);
+        FormInput input = FormInput.read(exchange);
         if (input.error() != null) {
-            HtmlResponse.send(exchange, input.status(), ClientHtmlView.message(input.error()));
+            HtmlResponse.send(
+                    exchange, input.status(), ClientHtmlView.message(input.error(), agency));
             return;
         }
         if (!"yes".equals(input.fields().get("confirm"))) {
@@ -50,19 +54,30 @@ final class ClientDeleteController {
         boolean deleted;
         try {
             deleted = repository.deleteAndSave(client.getClientId());
+        } catch (RepositoryException e) {
+            if (!e.referenceConflict()) {
+                throw e;
+            }
+            showConfirmation(
+                    exchange,
+                    client,
+                    query,
+                    409,
+                    "У клиента есть продажи. Сначала измените или удалите связанные продажи.");
+            return;
         } catch (IOException e) {
             System.err.println("Ошибка записи клиентов: " + e.getMessage());
             showConfirmation(exchange, client, query, 500, "Не удалось удалить клиента из файла.");
             return;
         }
         if (!deleted) {
-            HtmlResponse.send(exchange, 404, ClientHtmlView.message("Клиент не найден"));
+            HtmlResponse.send(exchange, 404, ClientHtmlView.message("Клиент не найден", agency));
             return;
         }
         HtmlResponse.redirect(exchange, query.returnToList(repository));
     }
 
-    private static void showConfirmation(
+    private void showConfirmation(
             HttpExchange exchange, Client client, ClientListQuery query, int status, String error)
             throws IOException {
         String fullName =
@@ -74,6 +89,6 @@ final class ClientDeleteController {
                 exchange,
                 status,
                 ClientDeleteView.confirm(
-                        action, query.href("/"), client.getClientId(), fullName, error));
+                        action, query.href("/"), client.getClientId(), fullName, error, agency));
     }
 }

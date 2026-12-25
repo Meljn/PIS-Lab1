@@ -10,18 +10,19 @@ final class ClientFormView {
             String back,
             Map<String, String> fields,
             Set<String> required,
-            String error) {
+            String error,
+            boolean agency) {
         StringBuilder body =
                 new StringBuilder("<header><h1>")
-                        .append(ClientHtmlView.escape(title))
+                        .append(HtmlPage.escape(title))
                         .append("</h1></header>");
         if (error != null) {
             body.append("<p class=\"form-error\" role=\"alert\">")
-                    .append(ClientHtmlView.escape(error))
+                    .append(HtmlPage.escape(error))
                     .append("</p>");
         }
         body.append("<form class=\"panel client-form\" method=\"post\" action=\"")
-                .append(ClientHtmlView.escape(action))
+                .append(HtmlPage.escape(action))
                 .append("\">");
         appendInput(body, fields, required, "lastName", "Фамилия", "text");
         appendInput(body, fields, required, "firstName", "Имя", "text");
@@ -33,9 +34,11 @@ final class ClientFormView {
         body.append(
                         "<div class=\"form-actions\"><button type=\"submit\" class=\"button\">Сохранить</button>")
                 .append("<a href=\"")
-                .append(ClientHtmlView.escape(back))
+                .append(HtmlPage.escape(back))
                 .append("\">Отмена</a></div></form>");
-        return ClientHtmlView.document(title, body.toString());
+        return agency
+                ? AgencyView.clientForm(title, body.toString())
+                : HtmlPage.document(title, body.toString());
     }
 
     private static void appendInput(
@@ -55,7 +58,7 @@ final class ClientFormView {
                 .append("\" name=\"")
                 .append(name)
                 .append("\" value=\"")
-                .append(ClientHtmlView.escape(fields.getOrDefault(name, "")))
+                .append(HtmlPage.escape(fields.getOrDefault(name, "")))
                 .append('"');
         if (isRequired) {
             body.append(" required");

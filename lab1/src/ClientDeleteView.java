@@ -1,14 +1,15 @@
 final class ClientDeleteView {
     private ClientDeleteView() {}
 
-    static String confirm(String action, String back, long id, String fullName, String error) {
+    static String confirm(
+            String action, String back, long id, String fullName, String error, boolean agency) {
         String errorHtml =
                 error == null
                         ? ""
                         : "<p class=\"form-error\" role=\"alert\">"
-                                + ClientHtmlView.escape(error)
+                                + HtmlPage.escape(error)
                                 + "</p>";
-        String name = fullName.isEmpty() ? "Клиент" : ClientHtmlView.escape(fullName);
+        String name = fullName.isEmpty() ? "Клиент" : HtmlPage.escape(fullName);
         String body =
                 """
                 <header><h1>Удаление клиента</h1></header>
@@ -23,10 +24,12 @@ final class ClientDeleteView {
                 """
                         .formatted(
                                 errorHtml,
-                                ClientHtmlView.escape(action),
+                                HtmlPage.escape(action),
                                 name,
                                 id,
-                                ClientHtmlView.escape(back));
-        return ClientHtmlView.document("Удаление клиента", body);
+                                HtmlPage.escape(back));
+        return agency
+                ? AgencyView.clientForm("Удаление клиента", body)
+                : HtmlPage.document("Удаление клиента", body);
     }
 }

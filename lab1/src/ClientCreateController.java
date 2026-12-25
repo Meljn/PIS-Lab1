@@ -8,10 +8,12 @@ final class ClientCreateController {
     static final String PATH = "/clients/new";
     private static final Set<String> REQUIRED_FIELDS =
             Set.of("lastName", "firstName", "phone", "country", "city", "address");
-    private final ClientFileRepository repository;
+    private final ClientStore repository;
+    private final boolean agency;
 
-    ClientCreateController(ClientFileRepository repository) {
+    ClientCreateController(ClientStore repository, boolean agency) {
         this.repository = repository;
+        this.agency = agency;
     }
 
     void handle(HttpExchange exchange, ClientListQuery query) throws IOException {
@@ -20,16 +22,18 @@ final class ClientCreateController {
             case "POST" -> save(exchange, query);
             default -> {
                 exchange.getResponseHeaders().set("Allow", "GET, POST");
-                HtmlResponse.send(exchange, 405, ClientHtmlView.message("Метод не поддерживается"));
+                HtmlResponse.send(
+                        exchange, 405, ClientHtmlView.message("Метод не поддерживается", agency));
             }
         }
     }
 
     private void save(HttpExchange exchange, ClientListQuery query) throws IOException {
-        ClientFormInput input = ClientFormInput.read(exchange);
+        FormInput input = FormInput.read(exchange);
         if (input.error() != null) {
             if (input.status() == 403 || input.status() == 415) {
-                HtmlResponse.send(exchange, input.status(), ClientHtmlView.message(input.error()));
+                HtmlResponse.send(
+                        exchange, input.status(), ClientHtmlView.message(input.error(), agency));
             } else {
                 showForm(exchange, query, input.status(), input.fields(), input.error());
             }
@@ -68,7 +72,7 @@ final class ClientCreateController {
         HtmlResponse.redirect(exchange, query.returnToList(repository));
     }
 
-    private static void showForm(
+    private void showForm(
             HttpExchange exchange,
             ClientListQuery query,
             int status,
@@ -84,6 +88,7 @@ final class ClientCreateController {
                         query.href("/"),
                         fields,
                         REQUIRED_FIELDS,
-                        error));
+                        error,
+                        agency));
     }
 }

@@ -1,0 +1,83 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam titleFontSize 21
+skinparam titleFontColor #123549
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #376177
+skinparam classFontColor #142D40
+skinparam ArrowColor #345668
+skinparam ArrowFontColor #26495C
+skinparam packageBorderColor #9EAFBB
+skinparam packageBackgroundColor #F9FBFC
+skinparam packageStyle rectangle
+skinparam nodesep 48
+skinparam ranksep 50
+skinparam padding 5
+skinparam dpi 160
+hide circle
+hide empty members
+title Турагентство · Классы предметной области
+
+class Sale <<record>> #E4F6F1 {
+    - id : long
+    - client : Client
+    - hotel : Hotel
+    - saleDate : LocalDate
+    - departureDate : LocalDate
+    - durationDays : int
+    - priceBeforeDiscount : BigDecimal
+    - discountPercent : BigDecimal
+    --
+    + client() : Client
+    + finalPrice() : BigDecimal
+}
+
+class Client #E5EFF9 {
+    - clientId : long
+    - lastName : String
+    - firstName : String
+    - middleName : String
+    - phone : String
+    - country : String
+    - city : String
+    - address : String
+    --
+    + getClientId() : long
+    + toShortString() : String
+    ~ copy() : Client
+}
+
+class Hotel <<record>> #E4F6F1 {
+    - id : long
+    - destination : Destination
+    - name : String
+    - address : String
+    - stars : int
+    --
+    + destination() : Destination
+}
+
+class Destination <<record>> #E4F6F1 {
+    - id : long
+    - name : String
+    - country : String
+    - climateDescription : String
+    --
+    + name() : String
+    + country() : String
+}
+
+Sale "0..*" -right-> "1" Client : покупатель
+Sale "0..*" -down-> "1" Hotel : размещение
+Hotel "0..*" -right-> "1" Destination : направление
+
+legend bottom
+  Стрелка показывает, на какой объект ссылается поле класса.
+  **1** — ровно один объект. **0..*** — любое число, включая ноль.
+  Указаны основные методы. У записей Java поля закрытые и неизменяемые.
+endlegend
+@enduml

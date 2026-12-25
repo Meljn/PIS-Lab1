@@ -1,0 +1,122 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam titleFontSize 21
+skinparam titleFontColor #123549
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #376177
+skinparam classFontColor #142D40
+skinparam ArrowColor #345668
+skinparam ArrowFontColor #26495C
+skinparam packageBorderColor #9EAFBB
+skinparam packageBackgroundColor #F9FBFC
+skinparam packageStyle rectangle
+skinparam nodesep 48
+skinparam ranksep 50
+skinparam padding 5
+skinparam dpi 160
+hide circle
+hide empty members
+title Турагентство · MVC и работа с PostgreSQL
+skinparam nodesep 28
+skinparam ranksep 44
+skinparam dpi 135
+
+class Main
+class AgencyWebApp
+class ClientWebApp
+class AgencyDatabase
+interface HttpHandler
+package "Контроллеры" {
+  class AgencyController<T> #E4F6F1 {
+    + handle(exchange)
+    - route(exchange)
+    - submit(...)
+  }
+  interface AgencySection<T> #E4F6F1 {
+    + list()
+    + find(id)
+    + details(item)
+    + form(item, submitted)
+    + save(id, fields)
+    + delete(id)
+  }
+  class DestinationController
+  class HotelController
+  class SaleController
+  class ClientWebController
+  class ClientDetailsController
+}
+package "Представления" {
+  class AgencyView #FFF2DE
+  class AgencyFormView #FFF2DE
+  class ClientHtmlView #FFF2DE
+  class HtmlPage #FFF2DE
+}
+package "Модель и доступ к данным" {
+  class AgencyRepository #E5EFF9 {
+    ~ save(destination)
+    ~ save(hotel)
+    ~ save(sale)
+  }
+  interface ClientRepository
+  interface ClientStore
+  class ClientDbRepositoryAdapter <<Adapter>>
+  class ClientDbRepositoryDecorator <<Decorator>>
+  class ClientDbRepository
+  enum DatabaseConnectionManager {
+    INSTANCE
+    + getConnection()
+  }
+  class ObservableClientDetails
+  interface "ObservableClientDetails.Observer" as Observer
+  class ClientMapper
+  class ClientShort <<DTO>>
+}
+Main ..> AgencyWebApp
+AgencyWebApp ..> AgencyDatabase
+AgencyWebApp ..> AgencyController
+AgencyWebApp ..> ClientWebApp
+ClientWebApp ..> ClientWebController
+ClientWebController ..|> HttpHandler
+AgencyController ..|> HttpHandler
+AgencyController --> AgencySection
+DestinationController ..|> AgencySection
+HotelController ..|> AgencySection
+SaleController ..|> AgencySection
+DestinationController --> AgencyRepository
+HotelController --> AgencyRepository
+SaleController --> AgencyRepository
+SaleController --> ClientRepository
+AgencyController ..> AgencyFormView
+AgencyController ..> AgencyView
+AgencyFormView ..> AgencyView
+AgencyView ..> HtmlPage
+ClientHtmlView ..> HtmlPage
+ClientHtmlView ..> AgencyView
+ClientWebController --> ClientHtmlView
+ClientWebController ..> ClientDetailsController
+ClientDetailsController --> ClientHtmlView
+ClientDetailsController ..|> Observer
+ClientDetailsController ..> ObservableClientDetails
+ObservableClientDetails o-- "0..*" Observer
+ObservableClientDetails --> ClientRepository
+ClientWebController --> ClientStore
+ClientStore --|> ClientRepository
+ClientDbRepositoryAdapter ..|> ClientStore
+ClientDbRepositoryDecorator ..|> ClientRepository
+ClientDbRepositoryDecorator --> ClientDbRepositoryAdapter
+ClientDbRepositoryAdapter --> ClientDbRepository
+AgencyRepository ..> ClientDbRepository : readClient
+AgencyRepository ..> DatabaseConnectionManager
+ClientDbRepository --> DatabaseConnectionManager
+ClientDbRepository ..> ClientMapper
+ClientMapper ..> ClientShort
+legend bottom
+  Основные связи MVC. Классы предметной области показаны на отдельной диаграмме.
+  Для каждого нового раздела создаётся свой AgencyController<T> с реализацией AgencySection<T>.
+endlegend
+@enduml

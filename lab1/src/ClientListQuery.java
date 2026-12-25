@@ -38,10 +38,8 @@ record ClientListQuery(int page, String prefix, ClientSort sort) {
         return !prefix.isEmpty() || sort != ClientSort.DEFAULT;
     }
 
-    ClientRepository select(ClientFileRepository repository) {
-        return hasSelectionOptions()
-                ? new ClientFileRepositoryDecorator(repository, prefix, sort)
-                : repository;
+    ClientRepository select(ClientStore repository) {
+        return hasSelectionOptions() ? repository.select(prefix, sort) : repository;
     }
 
     String href(String path) {
@@ -56,7 +54,7 @@ record ClientListQuery(int page, String prefix, ClientSort sort) {
         return sort == ClientSort.DEFAULT ? url : url + "&sort=" + sort.name();
     }
 
-    String returnToList(ClientFileRepository repository) {
+    String returnToList(ClientStore repository) {
         int lastPage = pageCount(select(repository).getCount());
         return href("/", Math.min(page, lastPage));
     }

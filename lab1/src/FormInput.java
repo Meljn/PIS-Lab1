@@ -6,12 +6,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
-record ClientFormInput(Map<String, String> fields, int status, String error) {
+record FormInput(Map<String, String> fields, int status, String error) {
     private static final int MAX_FORM_BYTES = 16_384;
 
-    static ClientFormInput read(HttpExchange exchange) throws IOException {
+    static FormInput read(HttpExchange exchange) throws IOException {
         if ("cross-site".equals(exchange.getRequestHeaders().getFirst("Sec-Fetch-Site"))) {
-            return failure(403, "Откройте форму со страницы клиентов");
+            return failure(403, "Откройте форму со страницы приложения");
         }
         String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
         if (contentType == null
@@ -26,14 +26,14 @@ record ClientFormInput(Map<String, String> fields, int status, String error) {
             return failure(413, "Данные формы слишком длинные.");
         }
         try {
-            return new ClientFormInput(decode(new String(body, StandardCharsets.UTF_8)), 200, null);
+            return new FormInput(decode(new String(body, StandardCharsets.UTF_8)), 200, null);
         } catch (IllegalArgumentException e) {
             return failure(400, "Не удалось прочитать данные формы.");
         }
     }
 
-    private static ClientFormInput failure(int status, String error) {
-        return new ClientFormInput(Map.of(), status, error);
+    private static FormInput failure(int status, String error) {
+        return new FormInput(Map.of(), status, error);
     }
 
     private static Map<String, String> decode(String body) {

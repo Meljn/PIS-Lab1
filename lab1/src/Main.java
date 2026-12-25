@@ -2,12 +2,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.sql.SQLException;
 import java.util.Locale;
 
 public class Main {
     private static final String DEMO_LAST_NAME_PREFIX = "С";
 
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws IOException, SQLException {
         if (args.length == 0) {
             demonstrate(Path.of("data", "clients.json"), new ClientJsonSerializer());
             demonstrate(Path.of("data", "clients.yaml"), new ClientYamlSerializer());
@@ -20,6 +21,11 @@ public class Main {
         if (args[0].equals("web")) {
             int port = args.length > 1 ? Integer.parseInt(args[1]) : 8080;
             ClientWebApp.start(port);
+            return;
+        }
+        if (args[0].equals("agency")) {
+            int port = args.length > 1 ? Integer.parseInt(args[1]) : 8081;
+            AgencyWebApp.start(port);
             return;
         }
 

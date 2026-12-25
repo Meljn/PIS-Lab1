@@ -10,7 +10,10 @@ public class ClientDbRepository {
     private static final String CLIENT_COLUMNS =
             "client_id, last_name, first_name, middle_name, phone, country, city, address_line";
     private static final String LAST_NAME_FILTER =
-            " WHERE (CAST(? AS text) IS NULL OR starts_with(last_name, ?))";
+            """
+             WHERE (CAST(? AS text) IS NULL OR
+                    starts_with(lower(last_name COLLATE "ru-x-icu"), lower(CAST(? AS text) COLLATE "ru-x-icu")))
+            """;
 
     private final DatabaseConnectionManager connectionManager = DatabaseConnectionManager.INSTANCE;
 
@@ -45,8 +48,10 @@ public class ClientDbRepository {
         String orderBy =
                 switch (sort) {
                     case DEFAULT, BY_ID -> "client_id";
-                    case LAST_NAME_ASC -> "last_name ASC NULLS LAST, client_id";
-                    case LAST_NAME_DESC -> "last_name DESC NULLS LAST, client_id";
+                    case LAST_NAME_ASC ->
+                            "last_name COLLATE \"ru-x-icu\" ASC NULLS LAST, client_id";
+                    case LAST_NAME_DESC ->
+                            "last_name COLLATE \"ru-x-icu\" DESC NULLS LAST, client_id";
                 };
         String sql =
                 "SELECT "
@@ -147,7 +152,7 @@ public class ClientDbRepository {
         statement.setString(2, prefix);
     }
 
-    private static Client readClient(ResultSet row) throws SQLException {
+    static Client readClient(ResultSet row) throws SQLException {
         return Client.fromImportedData(
                 row.getString("client_id"),
                 row.getString("last_name"),

@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-public class ClientFileRepository implements ClientRepository {
+public class ClientFileRepository implements ClientStore {
     private final Path file;
     private final ClientFileSerializer serializer;
     private List<Client> clients;
@@ -106,7 +106,13 @@ public class ClientFileRepository implements ClientRepository {
         return appendClient(clients, client);
     }
 
-    long addAndSave(Client client) throws IOException {
+    @Override
+    public ClientRepository select(String prefix, ClientSort sort) {
+        return new ClientFileRepositoryDecorator(this, prefix, sort);
+    }
+
+    @Override
+    public long addAndSave(Client client) throws IOException {
         List<Client> updated = new ArrayList<>(clients);
         long newId = appendClient(updated, client);
         writeClients(updated);
@@ -132,7 +138,8 @@ public class ClientFileRepository implements ClientRepository {
         return true;
     }
 
-    boolean replaceAndSave(long id, Client replacement) throws IOException {
+    @Override
+    public boolean replaceAndSave(long id, Client replacement) throws IOException {
         int index = findIndexById(id);
         if (index < 0) {
             return false;
@@ -155,7 +162,8 @@ public class ClientFileRepository implements ClientRepository {
         return true;
     }
 
-    boolean deleteAndSave(long id) throws IOException {
+    @Override
+    public boolean deleteAndSave(long id) throws IOException {
         int index = findIndexById(id);
         if (index < 0) {
             return false;

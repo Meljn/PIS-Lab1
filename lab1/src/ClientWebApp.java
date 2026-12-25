@@ -12,14 +12,17 @@ final class ClientWebApp {
                 new ClientFileRepository(
                         Path.of("data", "clients.json"), new ClientJsonSerializer());
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
-        server.createContext(
-                "/",
-                new ClientWebController(
-                        repository,
-                        new ClientCreateController(repository),
-                        new ClientEditController(repository),
-                        new ClientDeleteController(repository)));
+        server.createContext("/", controller(repository, false));
         server.start();
         System.out.println("Открой http://127.0.0.1:" + server.getAddress().getPort() + "/");
+    }
+
+    static ClientWebController controller(ClientStore repository, boolean agency) {
+        return new ClientWebController(
+                repository,
+                new ClientHtmlView(agency),
+                new ClientCreateController(repository, agency),
+                new ClientEditController(repository, agency),
+                new ClientDeleteController(repository, agency));
     }
 }
